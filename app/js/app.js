@@ -246,8 +246,8 @@
       if (f.pruefung) h += '<div class="hinweis klein"><b>Prüfung der App:</b> ' + esc(f.pruefung) + ". Bitte im Exposé prüfen oder beim Makler nachfragen.</div>";
       h += '<fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Wert wählen</legend>' + f.kandidaten.map(function (k, i) {
         return '<label class="option"><input type="radio" name="kand" value="' + i + '">' + euro(k.wert, 0) + " (Seite " + k.seite + ")</label>"; }).join("") +
-        '<label class="option"><input type="radio" name="kand" value="eigen">Anderen Wert eingeben</label></fieldset>' +
-        '<div class="feld"><label for="f-eigen" class="sr-only">Anderer Wert</label><input id="f-eigen" type="number" inputmode="decimal" placeholder="eigener Wert"></div>' +
+        "</fieldset>" +
+        '<div class="feld"><label for="f-eigen">Oder eigenen Wert eingeben</label><div class="eingabe-einheit"><input id="f-eigen" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 135.000"><span>€</span></div></div>' +
         '<button class="btn primaer" data-aktion="kandidat-uebernehmen" data-feld="' + id + '">Wert übernehmen</button></div>';
       return h;
     }
@@ -874,7 +874,7 @@
   function speichern() { if (!IFP.sichern()) toast("Speichern im Browser nicht möglich – Eingaben gehen beim Schließen verloren."); }
 
   /* ---------- Werte einlesen ---------- */
-  function zahlAus(s) { if (s === null || s === undefined) return null; s = String(s).trim().replace(/\s|€|%/g, ""); if (!s) return null; if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); var n = parseFloat(s); return isFinite(n) ? n : NaN; }
+  function zahlAus(s) { if (s === null || s === undefined) return null; s = String(s).trim().replace(/\s|€|%/g, ""); if (!s) return null; if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); /* „139.000“ = Tausenderpunkt (27.11.2026) */ var n = parseFloat(s); return isFinite(n) ? n : NaN; }
 
   function demoLaden(seiten) {
     seiten = seiten || IFP.DEMO_E3_SEITEN;
@@ -951,10 +951,11 @@
       case "annahme-vorschlag": { var fa = o.felder[el.dataset.feld], wlA = fa.zustand === "leer"; fa.wert = parseFloat(el.dataset.wert); fa.zustand = "annahme"; fa.herkunft = "manuell"; if (!wlA) o.bestaetigt = false; speichern(); toast("Als Annahme eingetragen – Ampeln bleiben grau, bis der Wert belegt ist."); render(); break; }
       case "feld-waehlen": gewaehltesFeld = el.dataset.feld; render(); var m = document.getElementById("detail"); if (m && window.innerWidth < 1100) m.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "kandidat-uebernehmen": {
-        var f = o.felder[el.dataset.feld], wahl = document.querySelector('input[name="kand"]:checked');
-        if (!wahl) { toast("Bitte einen Wert auswählen."); break; }
-        if (wahl.value === "eigen") { var v = zahlAus(document.getElementById("f-eigen").value); if (!IFP.istZahl(v) || v <= 0) { toast("Bitte einen gültigen Betrag eingeben."); break; } f.wert = v; f.herkunft = "korrigiert"; }
-        else { var k = f.kandidaten[+wahl.value]; f.wert = k.wert; f.fundstelle = { seite: k.seite, ort: k.ort, zitat: k.zitat }; f.herkunft = "bestaetigt"; }
+        // Eigener Wert hat Vorrang, sobald etwas im Feld steht (Rückmeldung Mike 27.11.2026: Radio „Anderen Wert eingeben“ entfällt)
+        var f = o.felder[el.dataset.feld], wahl = document.querySelector('input[name="kand"]:checked'), eigenRoh = ((document.getElementById("f-eigen") || {}).value || "").trim();
+        if (eigenRoh) { var v = zahlAus(eigenRoh); if (!IFP.istZahl(v) || v <= 0) { toast("Bitte einen gültigen Betrag eingeben (z. B. 135.000)."); break; } f.wert = v; f.herkunft = "korrigiert"; }
+        else if (wahl) { var k = f.kandidaten[+wahl.value]; f.wert = k.wert; f.fundstelle = { seite: k.seite, ort: k.ort, zitat: k.zitat }; f.herkunft = "bestaetigt"; }
+        else { toast("Bitte einen der gefundenen Werte wählen oder einen eigenen Wert eingeben."); break; }
         f.geklaert = true; f.zustand = "wert"; o.bestaetigt = false; speichern(); weiterZumNaechsten(el.dataset.feld, "Übernommen."); break; }
       case "ort-uebernehmen": o.ort = document.getElementById("f-ort").value.trim(); o.bundesland = document.getElementById("f-bl").value; o.bundeslandAbgeleitet = false; o.felder.ORT.zustand = o.ort ? "wert" : "leer"; o.felder.ORT.wert = o.ort; o.bestaetigt = false; speichern(); weiterZumNaechsten("ORT", "Ort übernommen."); break;
       case "feld-speichern": case "feld-annahme": {
@@ -1039,8 +1040,13 @@
     }
   });
 
+  /* Kandidatenwahl: eigener Wert und Auswahl schließen sich gegenseitig aus */
+  document.addEventListener("input", function (ev) {
+    if (ev.target.id === "f-eigen" && ev.target.value.trim()) document.querySelectorAll('input[name="kand"]').forEach(function (r) { r.checked = false; });
+  });
   document.addEventListener("change", function (ev) {
     var el = ev.target, o = Z.objekt;
+    if (el.name === "kand" && el.checked) { var fe = document.getElementById("f-eigen"); if (fe) fe.value = ""; return; }
     if (el.dataset.aktion === "unterlage") { o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : ((IFP.DEMO_E3.unterlagen[el.dataset.id] && o.quelle === "demo") ? IFP.DEMO_E3.unterlagen[el.dataset.id] : "fehlt"); speichern(); render(); return; }
     if (el.dataset.aktion === "theme") { Z.einstellungen.theme = el.value; speichern(); themeAnwenden(); return; }
     if (el.dataset.aktion === "profil-an") { Z.lokal.profil.aktiv = el.checked; speichern(); return; }
