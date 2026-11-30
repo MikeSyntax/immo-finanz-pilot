@@ -5,5 +5,10 @@ window.IFP = window.IFP || {};
 IFP.KONFIG = {
   supabaseUrl: "https://xagqmqpnortkotfuojhk.supabase.co",
   supabaseKey: "sb_publishable_sJ7JayWR_3yUr7aT5q8Hqg_ZgzggG4N",
-  makeWebhook: null   // folgt in Woche 10 (KI-Workflow). Gilt als öffentlich.
+  /* KI-Workflow (Woche 10): Make-Szenario „IFP – KI-Workflow“. Adresse und Zeichen sind ÖFFENTLICH –
+     Schutz über Make-Filter (Zeichen, Größe) und das Gemini-Guthaben (5 €, kein Aufladen). */
+  makeWebhook: "https://hook.eu1.make.com/meav63rs2xviwubov81ph9n8mmdry2w8",
+  makeToken: "ifp-k7m4q9x2",
+  kiZeitlimitMs: 45000,
+  kiMaxZeichen: 60000
 };

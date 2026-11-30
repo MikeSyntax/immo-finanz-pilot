@@ -3,7 +3,7 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.7.0 (Selbsttest Mike: PLZ-Regel, Prüfmaske, Auswertung)";
+IFP.VERSION = "0.8.0 (KI-Auslesen live: Make + Gemini)";
 IFP.SPEZ = "03 v0.6";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */

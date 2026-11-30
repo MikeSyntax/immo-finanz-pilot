@@ -103,7 +103,7 @@
         '<ol aria-label="Fortschritt">' + FLOW.map(function (f, i) { return '<li class="' + (i < idx ? "fertig" : i === idx ? "aktuell" : "") + '"' + (i === idx ? ' aria-current="step"' : "") + '><span class="sr-only">' + FLOW_NAMEN[i] + "</span></li>"; }).join("") + "</ol>" +
         '<div class="namen" aria-hidden="true">' + FLOW_NAMEN.map(function (n, i) { return '<span class="' + (i === idx ? "aktuell" : "") + '">' + (i + 1) + " " + n + "</span>"; }).join("") + "</div>";
     } else st.hidden = true;
-    document.getElementById("demo-banner").hidden = !Z.einstellungen.demoModus;
+    document.getElementById("demo-banner").hidden = !(Z.einstellungen.demoModus && !IFP.KONFIG.makeWebhook);
     var main = document.getElementById("inhalt");
     var offen = main.dataset.route === r ? Array.prototype.map.call(main.querySelectorAll("details"), function (d) { return d.open; }) : null;
     main.innerHTML = inhalt; main.dataset.route = r;
@@ -145,7 +145,7 @@
       '<ul class="klein" style="margin:.25rem 0 .75rem"><li><b>Was geht raus?</b> Nur der Exposé-Text.</li><li><b>Was nie?</b> Einkommen, Haushalt, Alter, Profil, Fotos.</li><li><b>Wofür?</b> Die KI liest Kaufpreis, Miete usw. aus – du prüfst jeden Wert.</li><li><b>Pflicht?</b> Nein. Ohne Zustimmung gibst du die Werte selbst ein.</li></ul>' +
       "<p>Zum Auslesen schickt die App <b>nur den Text des Exposés</b> an den Automatisierungsdienst <b>Make</b> und von dort an den KI-Dienst <b>Google Gemini</b>. Einkommen, Haushalt und Profil werden nie gesendet.</p>" +
       '<div class="hinweis warnung"><b>Bitte vorher schwärzen:</b> Namen von Mietern oder Verkäufern, Telefonnummern, E-Mail-Adressen und Vertragsdaten. Das Beispiel-Exposé enthält nur erfundene Angaben.</div>' +
-      '<div class="hinweis"><b>Was mit den Daten passiert:</b> Die genauen Speicher- und Nutzungsregeln des KI-Dienstes werden vor der Live-Anbindung geprüft und hier eingetragen. Geplant ist der <b>bezahlte Gemini-Tarif</b>, bei dem Eingaben nicht zum Training genutzt werden. Speicherdauer bei Make und Google: <b>wird vor der Live-Anbindung geprüft und hier eingetragen.</b> Die App speichert den Exposé-Text nicht; nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</div>' +
+      '<div class="hinweis"><b>Was mit den Daten passiert:</b><ul class="klein" style="margin:.25rem 0 0"><li><b>Make</b> (Automatisierungs-Dienst, Rechenzentrum in der EU) nimmt den Text an und gibt ihn an die KI weiter. Make speichert das Ausführungsprotokoll mit dem Text <b>7 Tage</b>, danach wird es gelöscht.</li><li><b>Google Gemini</b> im <b>bezahlten Tarif</b>: Google nutzt deine Eingaben <b>nicht zum Training</b> und verarbeitet sie als Auftragsverarbeiter. Google speichert Anfragen und Antworten für <b>begrenzte Zeit</b> zur Missbrauchserkennung; eine genaue Frist nennt Google nicht. Die Verarbeitung kann außerhalb der EU stattfinden; dafür gelten EU-Standardvertragsklauseln.</li><li>Die App selbst speichert den Exposé-Text nicht. Nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</li><li>Die KI-Funktion ist nur für <b>Volljährige</b> (ab 18 Jahren) gedacht.</li></ul></div>' +
       '<p class="klein zweit">Du kannst die App ohne Zustimmung vollständig mit manueller Eingabe nutzen. Die Zustimmung kannst du unter „Meine Daten“ widerrufen.</p>' +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="ki-ja">Zustimmen und auslesen</button><button class="btn" data-aktion="ki-nein">Ablehnen – selbst eingeben</button></div>' +
       '<p class="klein"><a href="#transparenz">Datenfluss im Detail</a></p></div>';
@@ -165,7 +165,7 @@
         '<p class="klein">' + esc(sz.exposeName || "Eingefügter Text") + " · " + sz.exposeSeiten.length + " Seite(n) · " + zahl(sz.exposeSeiten.join("").length, 0) + " Zeichen. Der Text bleibt nur in dieser Sitzung und wird nicht gespeichert.</p>" + schwaerzen +
         '<div class="feld"><label for="exp-bearbeiten">Dieser Text würde an Make und den KI-Dienst gesendet</label><textarea id="exp-bearbeiten" data-bereich="exptext" style="min-height:220px">' + esc(sz.exposeSeiten.map(function (t, i) { return "[Seite " + (i + 1) + "]\n" + t.trim(); }).join("\n\n")) + "</textarea></div>" +
         '<div class="btn-reihe"><button class="btn primaer" data-aktion="auslesen">Auslesen</button><button class="btn" data-aktion="import-neu">Anderes Exposé</button><button class="btn link" data-aktion="start-manuell-text">Ohne KI selbst eingeben</button></div>' +
-        (beispiel ? '<p class="klein zweit">Für das Beispiel-Exposé nutzt die App eine vorbereitete Demo-Antwort. Jede Fundstelle wird trotzdem auf deinem Gerät gegen diesen Text geprüft.</p>' : "") + "</div>";
+        (beispiel ? '<p class="klein zweit">Für das Beispiel-Exposé nutzt die App eine vorbereitete Demo-Antwort – ohne Senden, ohne Kosten. Jede Fundstelle wird trotzdem auf deinem Gerät gegen diesen Text geprüft.</p>' : '<p class="klein zweit">„Auslesen“ sendet den Text oben an Make und Google Gemini (dauert meist 10–30 Sekunden). Danach prüfst du jeden Wert selbst.</p>') + '<div id="import-status" aria-live="polite"></div></div>';
     }
     var fehler = iz.fehler ? '<div class="hinweis fehler" role="alert"><b>Das hat nicht geklappt:</b> ' + esc(iz.fehler) + '<div class="btn-reihe"><button class="btn" data-aktion="import-neu">Nochmal versuchen</button>' + (/eingescannt/.test(iz.fehler) ? '<button class="btn" data-aktion="import-ansicht" data-wert="text">Text stattdessen einfügen</button>' : "") + '<button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>' : "";
     return fehler + '<div class="karte">' + tabs +
@@ -305,7 +305,7 @@
         (cls === " fehlt wichtig" ? '<span class="erkl">' + esc(fehltWichtigText(d.id)) + "</span>" : "");
       return '<button class="pfeld' + cls + '" data-aktion="feld-waehlen" data-feld="' + d.id + '" aria-pressed="' + (gewaehltesFeld === d.id) + '"><span><span class="k">' + esc(d.label) + " " + feldBadges(d, f) + (d.id === "ORT" && o.bundeslandAbgeleitet ? '<span class="badge unsicher">bitte bestätigen</span>' : "") + '</span><span class="v">' + feldWertText(d, f) + "</span>" + zusatz + '</span><span class="pfeil" aria-hidden="true">›</span></button>';
     }).join(""); };
-    var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : "") + "</div>" +
+    var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : o.quelle === "ki" ? '<span class="badge ki">KI-Antwort (Google Gemini) – bitte jeden Wert prüfen</span>' : "") + "</div>" +
       '<p class="klein">' + kern.length + " Kernfelder · <b>" + unsicher + " unsicher</b> · <b>" + fehlt + (fehlt === 1 ? " fehlt" : " fehlen") + "</b>" +
       (fehltWichtig ? (fehltWichtig === fehlt ? " (wichtig für Bank)" : " (davon " + fehltWichtig + " wichtig für Bank)") : "") +
       ' · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen</p>';
@@ -850,7 +850,7 @@
       "<p><b>Anbieter / Impressum:</b><br>Mike Reichenbach<br>Werrabronner Straße 8<br>76229 Karlsruhe<br>E-Mail: <a href=\"mailto:mike.reichenbach@tn.syntax-institut.de\">mike.reichenbach@tn.syntax-institut.de</a></p><p><a href=\"../impressum.html\">Impressum</a> · <a href=\"../datenschutz.html\">Datenschutzerklärung</a></p>" +
       "<p><b>Was die App nicht ist:</b> keine Finanz-, Steuer- oder Rechtsberatung · keine Darlehensvermittlung · verkauft nichts · verdient nicht an Finanzierungen.</p></div>" +
       '<h2>Datenfluss</h2><div class="datenfluss"><div class="box"><b>1 · Dein Gerät</b><br><span class="klein">PDF wird hier in Text umgewandelt</span></div><div class="box"><b>2 · Make</b> <span class="klein">(Automatisierungs-Dienst)</span><br><span class="klein">leitet nur den Exposé-Text weiter</span></div><div class="box"><b>3 · KI-Dienst (Gemini)</b><br><span class="klein">liest Angaben aus, rechnet nie</span></div><div class="box lokal"><b>Bleibt auf dem Gerät</b><br><span class="klein">Einkommen, Haushalt, Alter, Profil, Fotos</span></div></div>' +
-      '<div class="karte" style="margin-top:1rem"><h3>Speicherung</h3><ul><li>Entwurf und Einstellungen: im Browser dieses Geräts.</li><li>„Meine Objekte“: in <b>Supabase</b> (Datenbank-Dienst, Server in Frankfurt) unter einer <b>pseudonymen Kennung</b> (zufällige Nummer statt Name, ohne Login) – nur Objekt- und Finanzierungsdaten mit kurzen Belegstellen aus dem Exposé (max. ca. 120 Zeichen). Jede Kennung sieht nur ihre eigenen Objekte. <b>Automatische Löschung 6 Monate nach der letzten Änderung</b>; vorher jederzeit unter „Meine Daten“.</li><li>Exposé-Text: wird von der App nicht gespeichert, nur kurze Belegstellen (siehe oben). Nach Anbindung der KI kann er kurzzeitig im Make-Ausführungsprotokoll stehen; die Frist wird vor der Live-Anbindung festgelegt und hier genannt.</li><li>KI-Dienst: geplant ist Google Gemini über Make im <b>bezahlten Tarif mit Datenschutz-Zusatz – Eingaben werden nicht zum Training genutzt</b>. Trotzdem geht nur der Exposé-Text an die KI, den du vorher sehen und kürzen kannst – nie Einkommen, Haushalt, Alter, Profil oder Fotos. Im Prototyp ist die Live-KI noch nicht angeschlossen (Demo-Modus).</li><li>Rechenregeln: in der Projektdokumentation offengelegt (Formel-Spezifikation, Stand ' + IFP.SPEZ.replace("03 ", "") + ') – alle Werte rechnet die App selbst.</li></ul><p><a href="#daten">Daten exportieren oder löschen</a> · <a href="../datenschutz.html">Datenschutzerklärung</a></p></div>' +
+      '<div class="karte" style="margin-top:1rem"><h3>Speicherung</h3><ul><li>Entwurf und Einstellungen: im Browser dieses Geräts.</li><li>„Meine Objekte“: in <b>Supabase</b> (Datenbank-Dienst, Server in Frankfurt) unter einer <b>pseudonymen Kennung</b> (zufällige Nummer statt Name, ohne Login) – nur Objekt- und Finanzierungsdaten mit kurzen Belegstellen aus dem Exposé (max. ca. 120 Zeichen). Jede Kennung sieht nur ihre eigenen Objekte. <b>Automatische Löschung 6 Monate nach der letzten Änderung</b>; vorher jederzeit unter „Meine Daten“.</li><li>Exposé-Text: wird von der App nicht gespeichert, nur kurze Belegstellen (siehe oben). Nach Anbindung der KI kann er kurzzeitig im Make-Ausführungsprotokoll stehen; die Frist wird vor der Live-Anbindung festgelegt und hier genannt.</li><li>KI-Dienst: geplant ist Google Gemini über Make im <b>bezahlten Tarif mit Datenschutz-Zusatz – Eingaben werden nicht zum Training genutzt</b>. Trotzdem geht nur der Exposé-Text an die KI, den du vorher sehen und kürzen kannst – nie Einkommen, Haushalt, Alter, Profil oder Fotos. Seit Version 0.8.0 ist die Live-KI für eigene Exposés angeschlossen; das Beispiel-Exposé nutzt weiter eine vorbereitete Demo-Antwort ohne Senden.</li><li>Rechenregeln: in der Projektdokumentation offengelegt (Formel-Spezifikation, Stand ' + IFP.SPEZ.replace("03 ", "") + ') – alle Werte rechnet die App selbst.</li></ul><p><a href="#daten">Daten exportieren oder löschen</a> · <a href="../datenschutz.html">Datenschutzerklärung</a></p></div>' +
       '<div class="karte"><h3>Was die KI tut – und was nicht</h3><ul><li>Liest Angaben aus dem Exposé und zeigt die Fundstelle im Originalwortlaut.</li><li>Zeigt fehlende Unterlagen und Widersprüche.</li><li>Erklärt berechnete Kennzahlen und schlägt bearbeitbare Texte vor.</li><li><b>Rechnet nie</b>, erfindet keine fehlenden Werte, Vergleichspreise oder Fundstellen.</li></ul><p class="klein">KI-Inhalte sind gekennzeichnet. Diese Kennzeichnung ist eine Produktentscheidung und keine Bestätigung rechtlicher Konformität.</p></div>' +
       '<div class="karte flach"><h3>Haftung</h3><p class="klein">Alle Berechnungen beruhen auf deinen Eingaben und vereinfachten Modellannahmen. Keine Gewähr für Richtigkeit oder Bankzusagen.</p></div>' +
       '<div class="karte flach"><h3>Datenquellen</h3><p class="klein">Bundesland aus der PLZ: feste Liste auf deinem Gerät, erstellt aus dem Paket „german-metadata“ (MIT-Lizenz). Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL) und <a href="https://www.govdata.de" target="_blank" rel="noopener">GovData</a> (Datenlizenz Deutschland – Namensnennung 2.0). Keine KI, keine Übertragung.</p></div>';
@@ -919,37 +919,96 @@
   /* ---------- Werte einlesen ---------- */
   function zahlAus(s) { if (s === null || s === undefined) return null; s = String(s).trim().replace(/\s|€|%/g, ""); if (!s) return null; if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); /* „139.000“ = Tausenderpunkt (27.11.2026) */ var n = parseFloat(s); return isFinite(n) ? n : NaN; }
 
+  /* Übernimmt eine Auslese-Antwort (Demo oder echte KI) in ein neues Objekt.
+     Jede Fundstelle wird lokal gegen den Exposé-Text geprüft; nicht nachweisbare Werte werden „unsicher“. */
+  var TEXTFELDER = { ORT: 1, ENERGIE: 1, VERMIETET: 1 }, UNTERLAGEN_STATUS = { enthalten: 1, erwaehnt: 1, fehlt: 1 };
+  function kiZahl(v, id) { if (TEXTFELDER[id]) return v === null || v === undefined ? null : String(v); if (typeof v === "number") return isFinite(v) ? v : null; var n = zahlAus(v); return n === null || isNaN(n) ? null : n; }
+  function kurz(z) { return z === null || z === undefined ? null : String(z).slice(0, 160); }
+  function antwortUebernehmen(d, seiten, quelle) {
+    IFP.neuesObjekt(); var o = Z.objekt;
+    o.quelle = quelle; o.adresse = d.adresse ? String(d.adresse) : "";
+    var qOrt = d.felder.ORT || {};
+    o.ort = (qOrt.wert && String(qOrt.wert)) || "";
+    o.plz = IFP.plzAusText(o.adresse) || IFP.plzAusText(qOrt.zitat || "");
+    /* D1: Bundesland regelbasiert aus der PLZ – gelb nur, wenn PLZ fehlt, unbekannt ist, PLZ und Ort sich widersprechen oder der Ort mehrdeutig ist */
+    o.ortPruefung = IFP.ortPruefen(o.plz, o.ort); o.bundesland = o.ortPruefung.bundesland || ""; o.bundeslandAbgeleitet = o.ortPruefung.status !== "eindeutig";
+    IFP.FELDER.forEach(function (def) {
+      var k = def.id, q = d.felder[k], f = o.felder[k]; if (!f || !q || typeof q !== "object") return;
+      f.herkunft = "ki";
+      if (Array.isArray(q.kandidaten) && q.kandidaten.length) {
+        f.kandidaten = q.kandidaten.map(function (c) { var t = IFP.fundstelleSuchen(c.zitat || "", seiten); return { wert: kiZahl(c.wert, k), seite: t.seite || c.seite || null, ort: c.ort || "", zitat: kurz(c.zitat), geprueft: t.gefunden }; })
+          .filter(function (c) { return c.wert !== null; });
+        if (f.kandidaten.length > 1 || q.unsicher) { f.unsicher = true; f.grund = q.grund || "Im Exposé stehen verschiedene Angaben."; f.pruefung = q.pruefung || null; f.zustand = "wert"; f.wert = null; return; }
+        if (f.kandidaten.length === 1) q = f.kandidaten[0]; f.kandidaten = null;
+      }
+      var w = kiZahl(q.wert, k);
+      if (w === null || q.nichtGefunden) { f.zustand = "leer"; f.hinweis = q.hinweisRechnung || null; return; }
+      f.wert = w; f.zustand = "wert"; f.zusatz = q.zusatz || null;
+      if (q.zitat) {
+        var tr = IFP.fundstelleSuchen(q.zitat, seiten);
+        f.fundstelle = { seite: tr.seite || q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat) }; f.fundstelleGeprueft = tr.gefunden;
+        if (!tr.gefunden) { f.unsicher = true; f.grund = "Die angegebene Fundstelle steht nicht im Exposé-Text."; f.kandidaten = [{ wert: w, seite: q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat) }]; }
+      } else if (quelle === "ki") { f.unsicher = true; f.grund = "Die KI hat keine Fundstelle genannt – bitte im Exposé nachsehen."; f.kandidaten = [{ wert: w, seite: q.seite || null, ort: q.ort || "", zitat: "" }]; }
+    });
+    var unt = {}; IFP.UNTERLAGEN.forEach(function (g) { g.posten.forEach(function (u) { var s = d.unterlagen && d.unterlagen[u.id]; if (UNTERLAGEN_STATUS[s]) unt[u.id] = s; }); });
+    o.unterlagen = Object.assign({}, unt); o.unterlagenKI = Object.assign({}, unt); o.fundstellenUnterlagen = {};
+    Object.keys(d.fundstellenUnterlagen || {}).forEach(function (k) { var z = d.fundstellenUnterlagen[k]; if (typeof z === "string" && IFP.fundstelleSuchen(z, seiten).gefunden) o.fundstellenUnterlagen[k] = kurz(z); else { o.unterlagen[k] = "fehlt"; o.unterlagenKI[k] = "fehlt"; } });
+    o.warnungen = (Array.isArray(d.warnungen) ? d.warnungen : []).slice(0, 5).filter(function (x) { return x && x.titel; })
+      .map(function (x) { return { feld: x.feld || null, titel: String(x.titel), zitat: kurz(x.zitat) || "", erklaerung: String(x.erklaerung || "") }; });
+    o.finanzierung = { EK: 30000, i: 0.038, t: 0.02, ZB: 10, REN: null, BEG: "" };
+    gewaehltesFeld = "KP"; speichern();
+  }
   function demoLaden(seiten) {
     seiten = seiten || IFP.DEMO_E3_SEITEN;
     IFP.sitzung.exposeSeiten = seiten; if (!IFP.sitzung.exposeName) IFP.sitzung.exposeName = "Beispiel-Exposé Leipzig (fiktiv)";
-    IFP.neuesObjekt(); var o = Z.objekt, d = IFP.DEMO_E3;
-    o.quelle = "demo"; o.adresse = d.adresse; o.ort = "Leipzig"; o.plz = IFP.plzAusText(d.adresse);
-    /* D1: Bundesland regelbasiert aus der PLZ – gelb nur, wenn PLZ fehlt, unbekannt ist, PLZ und Ort sich widersprechen oder der Ort mehrdeutig ist */
-    o.ortPruefung = IFP.ortPruefen(o.plz, o.ort); o.bundesland = o.ortPruefung.bundesland || ""; o.bundeslandAbgeleitet = o.ortPruefung.status !== "eindeutig";
-    Object.keys(d.felder).forEach(function (k) {
-      var q = d.felder[k], f = o.felder[k]; if (!f) return;
-      f.herkunft = "ki";
-      if (q.kandidaten) {
-        f.kandidaten = q.kandidaten.map(function (k) { var t = IFP.fundstelleSuchen(k.zitat, seiten); return Object.assign({}, k, { geprueft: t.gefunden, seite: t.seite || k.seite }); });
-        f.unsicher = true; f.grund = q.grund; f.pruefung = q.pruefung; f.zustand = "wert"; f.wert = null;
-      }
-      else if (q.wert === null) { f.zustand = "leer"; f.hinweis = q.hinweisRechnung || null; }
-      else {
-        f.wert = q.wert; f.zustand = "wert"; f.zusatz = q.zusatz;
-        if (q.zitat) {
-          var tr = IFP.fundstelleSuchen(q.zitat, seiten);
-          f.fundstelle = { seite: tr.seite || q.seite, ort: q.ort, zitat: q.zitat }; f.fundstelleGeprueft = tr.gefunden;
-          if (!tr.gefunden) { f.unsicher = true; f.grund = "Die angegebene Fundstelle steht nicht im Exposé-Text."; f.kandidaten = [{ wert: q.wert, seite: q.seite, ort: q.ort, zitat: q.zitat }]; }
-        }
-      }
+    antwortUebernehmen(IFP.DEMO_E3, seiten, "demo");
+  }
+
+  /* Echte KI: App → Make-Webhook → Gemini (Schnittstelle siehe Doku 32/34). Gesendet wird NUR der Exposé-Text. */
+  var kiLaeuft = false;
+  function kiFehler(code, text) { var e = new Error(text); e.code = code; return e; }
+  IFP.kiAuslesen = function (seiten) {
+    var K = IFP.KONFIG;
+    if (!K.makeWebhook) return Promise.reject(kiFehler("AUS", "Die Live-KI ist in dieser Version nicht eingerichtet."));
+    var markiert = seiten.map(function (s, i) { return "=== Seite " + (i + 1) + " ===\n" + String(s).trim(); });
+    if (markiert.join("\n").length > (K.kiMaxZeichen || 60000)) return Promise.reject(kiFehler("ZU_GROSS", "Der Text ist zu lang (mehr als " + zahl(K.kiMaxZeichen || 60000, 0) + " Zeichen). Bitte nur die wichtigen Seiten einfügen."));
+    var ctrl = window.AbortController ? new AbortController() : null, timer = ctrl ? setTimeout(function () { ctrl.abort(); }, K.kiZeitlimitMs || 45000) : null;
+    var t0 = Date.now();
+    return fetch(K.makeWebhook, { method: "POST", headers: { "Content-Type": "text/plain" }, signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({ v: "1", aufgabe: "auslesen", token: K.makeToken, appVersion: IFP.VERSION.split(" ")[0], daten: { seiten: markiert } }) })
+      .catch(function (e) { throw kiFehler(e && e.name === "AbortError" ? "ZEIT" : "NETZ", e && e.name === "AbortError" ? "Die KI hat nicht rechtzeitig geantwortet (über " + Math.round((K.kiZeitlimitMs || 45000) / 1000) + " Sekunden)." : "Keine Verbindung zum KI-Dienst. Bist du online?"); })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) { throw kiFehler("FORMAT", "Die Antwort der KI war nicht lesbar (HTTP " + r.status + ")."); }
+          if (!r.ok || !j || j.ok !== true) throw kiFehler((j && j.fehler && j.fehler.code) || "HTTP" + r.status, (j && j.fehler && j.fehler.text) || "Der KI-Dienst hat die Anfrage abgelehnt (HTTP " + r.status + ").");
+          var erg = j.ergebnis;
+          if (!erg || typeof erg !== "object" || !erg.felder || typeof erg.felder !== "object") throw kiFehler("FORMAT", "Die Antwort der KI enthält keine Felder.");
+          var bekannt = IFP.FELDER.filter(function (d) { return erg.felder[d.id]; }).length;
+          if (bekannt < 3) throw kiFehler("FORMAT", "Die Antwort der KI enthält zu wenige bekannte Felder (" + bekannt + ").");
+          return { ergebnis: erg, modell: j.modell || "", tokens: j.tokens || 0, sekunden: Math.round((Date.now() - t0) / 100) / 10 };
+        });
+      });
+  };
+  function kiStatus(html) { var st = document.getElementById("import-status"); if (st) st.innerHTML = html; }
+  function kiStarten(seiten) {
+    if (kiLaeuft) return; kiLaeuft = true;
+    var btn = document.querySelector('[data-aktion="auslesen"]'); if (btn) { btn.disabled = true; btn.textContent = "Wird ausgelesen …"; }
+    var t0 = Date.now(), uhr = setInterval(function () { var s = document.getElementById("ki-sek"); if (s) s.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+    kiStatus('<div class="karte flach" style="margin-top:1rem"><p><b>Google Gemini liest das Exposé …</b> <span class="klein zweit">(<span id="ki-sek">0</span> s, meist 10–30 s)</span></p><div class="fortschritt"><div style="width:100%" class="laeuft"></div></div><p class="klein zweit">Gesendet wurde nur der Exposé-Text. Danach prüft die App jede Fundstelle auf deinem Gerät.</p></div>');
+    IFP.kiAuslesen(seiten).then(function (res) {
+      clearInterval(uhr); kiLaeuft = false;
+      antwortUebernehmen(res.ergebnis, seiten, "ki");
+      Z.objekt.kiInfo = { modell: res.modell, sekunden: res.sekunden, zeit: new Date().toISOString() }; speichern();
+      toast("Ausgelesen in " + zahl(res.sekunden, 1) + " s – bitte jeden Wert prüfen.");
+      gehe("pruefen");
+    }).catch(function (e) {
+      clearInterval(uhr); kiLaeuft = false;
+      if (btn) { btn.disabled = false; btn.textContent = "Auslesen"; }
+      kiStatus("");
+      dialog("Auslesen hat nicht geklappt", "<p>" + esc(e.message || "Unbekannter Fehler.") + "</p><p>Du kannst es nochmal versuchen oder die Werte selbst eingeben – der Exposé-Text bleibt zum Nachsehen geöffnet.</p>" + (e.code ? '<p class="klein zweit">Fehlercode: ' + esc(e.code) + "</p>" : ""),
+        [{ text: "Nochmal versuchen", primaer: true, aktion: function () { kiStarten(seiten); } }, { text: "Selbst eingeben", aktion: function () { var b = document.querySelector('[data-aktion="start-manuell-text"]'); if (b) b.click(); } }, { text: "Abbrechen" }]);
     });
-    var tOrt = IFP.fundstelleSuchen(d.felder.ORT.zitat, seiten);
-    o.felder.ORT = Object.assign(o.felder.ORT, { wert: "Leipzig", zustand: "wert", herkunft: "ki", fundstelle: { seite: tOrt.seite || 1, ort: "Kopf", zitat: d.felder.ORT.zitat }, fundstelleGeprueft: tOrt.gefunden });
-    o.unterlagen = Object.assign({}, d.unterlagen); o.fundstellenUnterlagen = {};
-    Object.keys(d.fundstellenUnterlagen).forEach(function (k) { if (IFP.fundstelleSuchen(d.fundstellenUnterlagen[k], seiten).gefunden) o.fundstellenUnterlagen[k] = d.fundstellenUnterlagen[k]; else o.unterlagen[k] = "fehlt"; });
-    o.warnungen = d.warnungen;
-    o.finanzierung = { EK: 30000, i: 0.038, t: 0.02, ZB: 10, REN: null, BEG: "" };
-    gewaehltesFeld = "KP"; speichern();
   }
 
   function importAnimation(fertig) {
@@ -990,8 +1049,7 @@
         if (!seitenJetzt) { toast("Bitte zuerst ein PDF wählen oder Text einfügen."); break; }
         if (IFP.istBeispielExpose(seitenJetzt)) { importAnimation(function () { demoLaden(seitenJetzt); gehe("pruefen"); }); break; }
         if (Z.einstellungen.kiEinwilligung !== true) { gehe("einwilligung"); break; }
-        dialog("Live-KI noch nicht angebunden", "<p>In diesem Prototyp-Stand ist die echte KI-Verarbeitung über Make noch nicht eingerichtet. Es wurden <b>keine Daten gesendet</b>.</p><p>Du kannst die Werte selbst eingeben – der Exposé-Text bleibt in der Prüfmaske zum Nachsehen geöffnet.</p>",
-          [{ text: "Selbst eingeben", primaer: true, aktion: function () { document.querySelector('[data-aktion="start-manuell-text"]').click(); } }, { text: "Abbrechen" }]);
+        kiStarten(seitenJetzt);
         break; }
       case "annahme-vorschlag": { var fa = o.felder[el.dataset.feld], wlA = fa.zustand === "leer"; fa.wert = parseFloat(el.dataset.wert); fa.zustand = "annahme"; fa.herkunft = "manuell"; if (!wlA) o.bestaetigt = false; speichern(); toast("Als Annahme eingetragen – Ampeln bleiben grau, bis der Wert belegt ist."); render(); break; }
       case "feld-waehlen": gewaehltesFeld = el.dataset.feld; render(); var m = document.getElementById("detail"); if (m && window.innerWidth < 1100) m.scrollIntoView({ behavior: "smooth", block: "start" }); break;
@@ -1101,7 +1159,7 @@
   document.addEventListener("change", function (ev) {
     var el = ev.target, o = Z.objekt;
     if (el.name === "kand" && el.checked) { var fe = document.getElementById("f-eigen"); if (fe) fe.value = ""; return; }
-    if (el.dataset.aktion === "unterlage") { o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : ((IFP.DEMO_E3.unterlagen[el.dataset.id] && o.quelle === "demo") ? IFP.DEMO_E3.unterlagen[el.dataset.id] : "fehlt"); speichern(); render(); return; }
+    if (el.dataset.aktion === "unterlage") { o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : ((o.unterlagenKI && o.unterlagenKI[el.dataset.id]) || (o.quelle === "demo" && IFP.DEMO_E3.unterlagen[el.dataset.id]) || "fehlt"); speichern(); render(); return; }
     if (el.dataset.aktion === "theme") { Z.einstellungen.theme = el.value; speichern(); themeAnwenden(); return; }
     if (el.dataset.aktion === "profil-an") { Z.lokal.profil.aktiv = el.checked; speichern(); return; }
     if (el.dataset.aktion === "ki-text-an" || el.dataset.aktion === "ki-text-geprueft") { var kt = o.kiTexte.zusammenfassung || { text: "" }; kt[el.dataset.aktion === "ki-text-an" ? "an" : "geprueft"] = el.checked; o.kiTexte.zusammenfassung = kt; speichern(); return; }
