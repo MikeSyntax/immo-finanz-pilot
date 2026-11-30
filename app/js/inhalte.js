@@ -46,8 +46,8 @@
   IFP.GLOSSAR = {
     DSCR: "Schuldendienstdeckungsgrad: Wie oft deckt die Nettomiete (Kaltmiete minus nicht umlagefähiges Hausgeld) die Kreditrate? Unter 1,0 reicht die Miete nicht.",
     Beleihungswert: "Der Wert, den die Bank für die Wohnung ansetzt. Er liegt meist unter dem Kaufpreis (Sicherheitsabschlag).",
-    Beleihungsauslauf: "Darlehen geteilt durch Beleihungswert. Über 100 % heißt: Das Darlehen ist höher als der Wert, den die Bank ansetzt.",
-    "Markt-LTV": "Darlehen im Verhältnis zum Kaufpreis (Loan-to-Value = Darlehen zu Wert). Wirkt meist günstiger als der Beleihungsauslauf.",
+    Beleihungsauslauf: "Auch Bank-LTV (Loan-to-Value = Darlehen zu Wert): Darlehen geteilt durch Beleihungswert (Kaufpreis minus Sicherheitsabschlag). Über 100 % heißt: Das Darlehen ist höher als der Wert, den die Bank ansetzt.",
+    "Markt-LTV": "Darlehen im Verhältnis zum Kaufpreis (Loan-to-Value = Darlehen zu Wert), ohne Sicherheitsabschlag. Wirkt meist günstiger als der Beleihungsauslauf (Bank-LTV). Die Bank bewertet nach dem Bank-LTV – der Markt-LTV dient nur zur Einordnung und hat keine Ampel.",
     Kaufpreisfaktor: "Kaufpreis geteilt durch Jahreskaltmiete: Wie viele Jahresmieten kostet die Wohnung?",
     Bruttomietrendite: "Jahreskaltmiete geteilt durch Kaufpreis, ohne Kosten.",
     Nettomietrendite: "Jahreskaltmiete minus nicht umlagefähiges Hausgeld, geteilt durch die Gesamtinvestition inklusive Nebenkosten.",

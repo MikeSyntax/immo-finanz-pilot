@@ -3,8 +3,8 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.6.2 (eigener Wert in der Kandidatenwahl)";
-IFP.SPEZ = "03 v0.5";
+IFP.VERSION = "0.7.0 (Selbsttest Mike: PLZ-Regel, Prüfmaske, Auswertung)";
+IFP.SPEZ = "03 v0.6";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
 IFP.ANNAHMEN_STANDARD = {

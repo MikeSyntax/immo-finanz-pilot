@@ -17,7 +17,7 @@
     gruen: ["✓", "gut"], gelb: ["!", "prüfen"], rot: ["✕", "kritisch"],
     unvollstaendig: ["?", "unvollständig"], nichtbewertet: ["–", "nicht bewertet"]
   };
-  function ampel(status, zusatz) { var a = AMPEL[status] || AMPEL.unvollstaendig; return '<span class="ampel ' + status + '"><span class="sym" aria-hidden="true">' + a[0] + "</span>" + a[1] + (zusatz ? " " + esc(zusatz) : "") + "</span>"; }
+  function ampel(status, zusatz, vor) { var a = AMPEL[status] || AMPEL.unvollstaendig; return '<span class="ampel ' + status + '"><span class="sym" aria-hidden="true">' + a[0] + "</span>" + (vor ? esc(vor) + ": " : "") + a[1] + (zusatz ? " " + esc(zusatz) : "") + "</span>"; }
   function info(begriff) { return '<button class="icon-btn" style="min-width:44px;min-height:44px;font-size:1rem" data-aktion="glossar" data-begriff="' + esc(begriff) + '" aria-label="Erklärung: ' + esc(begriff) + '">ⓘ</button>'; }
 
   /* ---------- Routen ---------- */
@@ -191,7 +191,7 @@
     var b = [];
     if (f.herkunft === "ki" && !(f.unsicher && !f.geklaert) && f.zustand !== "leer") b.push('<span class="badge ki">KI</span>');
     if (f.unsicher && !f.geklaert) b.push('<span class="badge unsicher">unsicher</span>');
-    if (f.zustand === "leer") b.push('<span class="badge fehlt">fehlt</span>');
+    if (f.zustand === "leer") b.push(d.rechnet ? '<span class="badge fehlt-wichtig">fehlt · wichtig für Bank</span>' : '<span class="badge fehlt">fehlt</span>');
     if (f.zustand === "annahme") b.push('<span class="badge annahme">Annahme</span>');
     if (f.herkunft === "bestaetigt" && f.zustand !== "leer") b.push('<span class="badge ok">' + (f.geklaert ? "von dir gewählt" : "von dir bestätigt") + (f.fundstelle && f.fundstelle.seite ? " · Exposé S. " + f.fundstelle.seite : "") + "</span>");
     if (f.herkunft === "korrigiert") b.push('<span class="badge korrigiert">manuell korrigiert</span>');
@@ -221,6 +221,14 @@
     if (m) { if (window.innerWidth < 1100) m.scrollIntoView({ behavior: "smooth", block: "start" }); var z = m.querySelector("h3"); if (z) { z.setAttribute("tabindex", "-1"); z.focus({ preventScroll: true }); } }
   }
 
+  /* D1: Grunderwerbsteuer-Satz des gewählten Bundeslands */
+  function grestText(bl) { var s = null; IFP.GREST.laender.forEach(function (l) { if (l[0] === bl) s = l[1]; }); return s === null ? "" : "Grunderwerbsteuer " + bl + " " + proz(s, 1); }
+  /* D2: Erklärung, warum ein fehlender Rechenwert wichtig ist */
+  function fehltWichtigText(id) {
+    return id === "HG_nu" ? "Ohne diesen Wert bleiben Cashflow, DSCR und Gesamt-Ampel grau. Steht meist in der Hausgeldabrechnung oder im Wirtschaftsplan."
+      : "Ohne diesen Wert bleiben abhängige Ampeln grau. Du kannst trotzdem weitermachen.";
+  }
+
   function offeneUnsichere() {
     var o = Z.objekt, n = 0;
     IFP.FELDER.forEach(function (d) { var f = o.felder[d.id]; if (f.unsicher && !f.geklaert) n++; });
@@ -233,10 +241,14 @@
     if (!d) return '<div class="karte flach"><p>Wähle links ein Feld, um Fundstelle und Korrektur zu sehen.</p></div>';
     var h = '<div class="karte"><div class="objekt-zeile"><h3 style="margin:0;flex:1">' + (f.kandidaten ? "Fundstelle: " : "") + esc(d.label) + "</h3>" + feldBadges(d, f) + "</div>";
     if (d.id === "ORT") {
+      var op = Z.objekt.ortPruefung;
+      if (op) h += '<div class="hinweis ' + (Z.objekt.bundeslandAbgeleitet ? "warnung" : "ok") + ' klein" style="margin-top:.75rem">' +
+        (Z.objekt.bundeslandAbgeleitet ? "<b>Bitte prüfen:</b> " + esc(op.grund) : "<b>Regelbasiert geprüft:</b> " + esc(op.grund) + " " + esc(grestText(Z.objekt.bundesland)) + ".") + "</div>";
       h += '<div class="feld" style="margin-top:.75rem"><label for="f-ort">Ort</label><input id="f-ort" type="text" value="' + esc(Z.objekt.ort) + '"></div>' +
+        '<div class="feld"><label for="f-plz">PLZ</label><input id="f-plz" type="text" inputmode="numeric" maxlength="5" autocomplete="off" value="' + esc(Z.objekt.plz || "") + '"><div class="hilfe">Aus der PLZ ermittelt die App das Bundesland (feste Liste, keine KI).</div></div>' +
         '<div class="feld"><label for="f-bl">Bundesland (bestimmt die Grunderwerbsteuer)</label><select id="f-bl"><option value="">– bitte wählen –</option>' +
         IFP.GREST.laender.map(function (l) { return "<option" + (Z.objekt.bundesland === l[0] ? " selected" : "") + ">" + l[0] + "</option>"; }).join("") + "</select>" +
-        (Z.objekt.bundeslandAbgeleitet ? '<div class="hilfe">Von der KI aus dem Ort abgeleitet – bitte bestätigen.</div>' : "") + "</div>" +
+        (Z.objekt.bundeslandAbgeleitet ? '<div class="hilfe">Nicht eindeutig – bitte Bundesland wählen bzw. bestätigen.</div>' : "") + "</div>" +
         '<button class="btn primaer" data-aktion="ort-uebernehmen">Übernehmen</button></div>';
       return h;
     }
@@ -253,6 +265,7 @@
     }
     if (f.fundstelle) h += '<div class="zitat"><div class="klein zweit">Seite ' + f.fundstelle.seite + " · " + esc(f.fundstelle.ort) + (f.fundstelleGeprueft ? ' · <span style="color:var(--gruen)">✓ im Exposé-Text gefunden</span>' : f.fundstelleGeprueft === false ? ' · <b>nicht im Text gefunden – bitte prüfen</b>' : "") + "</div>„" + esc(f.fundstelle.zitat) + "“</div>";
 
+    if (f.zustand === "leer" && d.rechnet) h += '<div class="hinweis warnung klein"><b>Wichtig für die Bank:</b> ' + esc(fehltWichtigText(id)) + "</div>";
     if (f.hinweis) h += '<div class="hinweis warnung klein">' + esc(f.hinweis) + "</div>";
     var vorschlag = annahmeVorschlag(id);
     if (vorschlag !== null) h += '<button class="btn" data-aktion="annahme-vorschlag" data-feld="' + id + '" data-wert="' + vorschlag + '">' + euro(vorschlag) + ' als Annahme übernehmen</button>';
@@ -282,15 +295,20 @@
   }
   V.pruefen = function () {
     var o = Z.objekt, kern = IFP.FELDER.filter(function (d) { return d.kern; }), weitere = IFP.FELDER.filter(function (d) { return !d.kern; });
-    var unsicher = offeneUnsichere(), fehlt = kern.filter(function (d) { return d.id !== "ORT" && o.felder[d.id].zustand === "leer"; }).length;
+    var unsicher = offeneUnsichere(), fehltListe = kern.filter(function (d) { return d.id !== "ORT" && o.felder[d.id].zustand === "leer"; });
+    var fehlt = fehltListe.length, fehltWichtig = fehltListe.filter(function (d) { return d.rechnet; }).length;
     if (!gewaehltesFeld) { var u = kern.filter(function (d) { return o.felder[d.id].unsicher && !o.felder[d.id].geklaert; })[0]; gewaehltesFeld = u ? u.id : "KP"; }
     var liste = function (arr) { return arr.map(function (d) {
       var f = o.felder[d.id];
-      var cls = (f.unsicher && !f.geklaert) || (d.id === "ORT" && o.bundeslandAbgeleitet) ? " unsicher" : (f.zustand === "leer" && d.id !== "ORT" ? " fehlt" : "");
-      return '<button class="pfeld' + cls + '" data-aktion="feld-waehlen" data-feld="' + d.id + '" aria-pressed="' + (gewaehltesFeld === d.id) + '"><span><span class="k">' + esc(d.label) + " " + feldBadges(d, f) + (d.id === "ORT" && o.bundeslandAbgeleitet ? '<span class="badge unsicher">bitte bestätigen</span>' : "") + '</span><span class="v">' + feldWertText(d, f) + '</span></span><span class="pfeil" aria-hidden="true">›</span></button>';
+      var cls = (f.unsicher && !f.geklaert) || (d.id === "ORT" && o.bundeslandAbgeleitet) ? " unsicher" : (f.zustand === "leer" && d.id !== "ORT" ? (d.rechnet ? " fehlt wichtig" : " fehlt") : "");
+      var zusatz = d.id === "ORT" && o.bundesland && !o.bundeslandAbgeleitet ? '<span class="erkl">' + esc(grestText(o.bundesland)) + (o.ortPruefung && o.ortPruefung.status === "eindeutig" && o.plz ? " · aus PLZ " + esc(o.plz) : "") + "</span>" :
+        (cls === " fehlt wichtig" ? '<span class="erkl">' + esc(fehltWichtigText(d.id)) + "</span>" : "");
+      return '<button class="pfeld' + cls + '" data-aktion="feld-waehlen" data-feld="' + d.id + '" aria-pressed="' + (gewaehltesFeld === d.id) + '"><span><span class="k">' + esc(d.label) + " " + feldBadges(d, f) + (d.id === "ORT" && o.bundeslandAbgeleitet ? '<span class="badge unsicher">bitte bestätigen</span>' : "") + '</span><span class="v">' + feldWertText(d, f) + "</span>" + zusatz + '</span><span class="pfeil" aria-hidden="true">›</span></button>';
     }).join(""); };
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : "") + "</div>" +
-      '<p class="klein">' + kern.length + " Kernfelder · <b>" + unsicher + " unsicher</b> · <b>" + fehlt + ' fehlen</b> · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen</p>';
+      '<p class="klein">' + kern.length + " Kernfelder · <b>" + unsicher + " unsicher</b> · <b>" + fehlt + (fehlt === 1 ? " fehlt" : " fehlen") + "</b>" +
+      (fehltWichtig ? (fehltWichtig === fehlt ? " (wichtig für Bank)" : " (davon " + fehltWichtig + " wichtig für Bank)") : "") +
+      ' · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen</p>';
     var links = kopf + liste(kern) + '<details class="gruppe"><summary>Weitere Angaben (' + weitere.length + "): Warmmiete, Zimmer, Energieausweis …</summary><div class=\"posten\">" + liste(weitere) + "</div></details>" +
       "";
     var gesperrt = unsicher > 0;
@@ -479,23 +497,43 @@
         formel: "Cashflow = Kaltmiete − nicht umlagef. Hausgeld − Mietausfall − Rate", zahlen: "= " + euro(x.KM) + " − " + euro(x.HG_nu) + " − " + euro(IFP.istZahl(x.KM) ? x.KM * a.MAW : null) + " − " + euro(w.R) + "\n= " + euro(w.CF) },
       { id: "DSCR", titel: "DSCR", wert: zahl(w.DSCR), unter: "Schuldendienstdeckung", begriff: "DSCR",
         formel: "DSCR = (Jahreskaltmiete − nicht umlagef. Hausgeld × 12) ÷ (Rate × 12)", zahlen: "= (" + euro(w.JKM) + " − " + euro(IFP.istZahl(x.HG_nu) ? x.HG_nu * 12 : null) + ") ÷ " + euro(IFP.istZahl(w.R) ? w.R * 12 : null) + "\n= " + zahl(w.DSCR) },
-      { id: "LTV_BANK", titel: "Beleihungsauslauf", wert: proz(w.LTV_Bank, 1), unter: "Darlehen ÷ Beleihungswert", begriff: "Beleihungsauslauf",
+      { id: "LTV_BANK", titel: "Beleihungsauslauf (Bank-LTV)", pruefName: "Beleihungsauslauf", wert: proz(w.LTV_Bank, 1), unter: "Darlehen ÷ Beleihungswert", begriff: "Beleihungsauslauf",
         formel: "Beleihungswert = Kaufpreis × (1 − Sicherheitsabschlag)\nBeleihungsauslauf = Darlehen ÷ Beleihungswert", zahlen: "Beleihungswert = " + euro(x.KP) + " × (1 − " + proz(a.SA, 0) + ") = " + euro(w.BLW) + "\nBeleihungsauslauf = " + euro(w.D) + " ÷ " + euro(w.BLW) + " = " + proz(w.LTV_Bank) + "\nZum Vergleich – Markt-LTV (Darlehen ÷ Kaufpreis): " + proz(w.LTV_Markt) },
-      { id: "MIETE_REF", titel: "Nötige Miete/m²", wert: euro(w.KM_noetig_m2), unter: "Ist " + euro(w.KM_m2) + " · Ziel " + proz(a.ZR, 0), begriff: "Nötige Miete/m²",
+      { id: "MIETE_REF", titel: "Miete/m²", pruefName: "Nötige Miete/m²", ampelVor: "Nötige Miete", wert: euro(w.KM_m2), wertHtml: '<small>Ist</small> ' + euro(w.KM_m2),
+        unter: "nötig " + euro(w.KM_noetig_m2) + " (Ziel " + proz(a.ZR, 0) + ")" + (IFP.istZahl(x.RM_m2) ? " · Mietspiegel " + euro(x.RM_m2) : ""), begriff: "Nötige Miete/m²",
         formel: "Nötige Miete/m² = Kaufpreis × Zielrendite ÷ 12 ÷ Wohnfläche", zahlen: "= " + euro(x.KP) + " × " + proz(a.ZR, 0) + " ÷ 12 ÷ " + zahl(x.WFL, 1) + " m²\n= " + euro(w.KM_noetig_m2) + " (ortsübliche Miete: " + euro(x.RM_m2) + ")\nMaximaler Kaufpreis bei Ist-Miete = Jahreskaltmiete ÷ Zielrendite = " + euro(w.KP_max) },
       { id: "KPF", titel: "Kaufpreisfaktor", wert: zahl(w.KPF), unter: "Jahreskaltmieten", begriff: "Kaufpreisfaktor",
         formel: "Kaufpreisfaktor = Kaufpreis ÷ Jahreskaltmiete", zahlen: "= " + euro(x.KP) + " ÷ " + euro(w.JKM) + "\n= " + zahl(w.KPF) },
-      { id: "BMR", titel: "Bruttomietrendite", wert: proz(w.BMR), unter: "Nettomietrendite " + proz(w.NMR), begriff: "Bruttomietrendite",
-        formel: "Bruttomietrendite = Jahreskaltmiete ÷ Kaufpreis", zahlen: "= " + euro(w.JKM) + " ÷ " + euro(x.KP) + "\n= " + proz(w.BMR) },
+      IFP.istZahl(w.NMR)
+        ? { id: "BMR", titel: "Mietrendite", pruefName: "Bruttomietrendite", ampelVor: "Brutto", wert: proz(w.NMR) + " netto", wertHtml: proz(w.NMR) + " <small>netto</small>", unter: "brutto " + proz(w.BMR), begriff: "Bruttomietrendite",
+          formel: "Nettomietrendite = (Jahreskaltmiete − nicht umlagef. Hausgeld × 12) ÷ Gesamtinvestition\nBruttomietrendite = Jahreskaltmiete ÷ Kaufpreis (Grundlage der Ampel)",
+          zahlen: "Netto = (" + euro(w.JKM) + " − " + euro(IFP.istZahl(x.HG_nu) ? x.HG_nu * 12 : null) + ") ÷ " + euro(w.GI) + " = " + proz(w.NMR) + "\nBrutto = " + euro(w.JKM) + " ÷ " + euro(x.KP) + " = " + proz(w.BMR) }
+        : { id: "BMR", titel: "Mietrendite", pruefName: "Bruttomietrendite", ampelVor: "Brutto", wert: proz(w.BMR) + " brutto", wertHtml: proz(w.BMR) + " <small>brutto</small>", unter: "netto: nicht umlagef. Hausgeld fehlt", begriff: "Bruttomietrendite",
+          formel: "Bruttomietrendite = Jahreskaltmiete ÷ Kaufpreis (Grundlage der Ampel)\nNettomietrendite = (Jahreskaltmiete − nicht umlagef. Hausgeld × 12) ÷ Gesamtinvestition", zahlen: "Brutto = " + euro(w.JKM) + " ÷ " + euro(x.KP) + " = " + proz(w.BMR) + "\nNetto: noch nicht berechenbar (nicht umlagefähiges Hausgeld fehlt)" },
       { id: "EK_KNK", titel: "Eigenkapital ≥ Nebenkosten", wert: euro(x.EK, 0), unter: "Nebenkosten " + euro(w.KNK, 0), begriff: "Kaufnebenkosten",
         formel: "Prüfung: Eigenkapital ≥ Kaufnebenkosten", zahlen: euro(x.EK) + " ≥ " + euro(w.KNK) + " → " + (amp.EK_KNK && amp.EK_KNK.status === "gruen" ? "ja" : "nein") },
       { id: "HUE", titel: "Haushaltsüberschuss", wert: euro(w.HUE), unter: "freiwillig, nur lokal", begriff: "Haushaltsüberschuss",
         formel: "Überschuss = Netto + Miete × Anrechnung − Lebenshaltung − Kredite − Wohnkosten − nicht umlagef. Hausgeld − Rate", zahlen: IFP.istZahl(w.HUE) ? "= " + euro(x.NE) + " + " + euro(x.KM) + " × " + proz(a.MA, 0) + " − " + euro(w.LHP) + " − " + euro(x.BR) + " − " + euro(x.WK) + " − " + euro(x.HG_nu) + " − " + euro(w.R) + "\n= " + euro(w.HUE) : hueGrund(x, w) },
       { id: "KP_REF", titel: "Kaufpreis/m² vs. Markt", wert: euro(w.KP_m2), unter: "Referenz " + euro(x.RP_m2), begriff: "Kaufpreis/m² vs. Markt",
         formel: "Abweichung = Kaufpreis/m² ÷ Referenz − 1", zahlen: IFP.istZahl(x.RP_m2) ? "= " + euro(w.KP_m2) + " ÷ " + euro(x.RP_m2) + " − 1 = " + proz(w.KP_m2 / x.RP_m2 - 1, 1) : "Kein Referenzwert hinterlegt." },
+      { id: "LTV_MARKT", titel: "Markt-LTV", ohneAmpel: true, wert: proz(w.LTV_Markt, 1), unter: "Darlehen ÷ Kaufpreis", begriff: "Markt-LTV",
+        formel: "Markt-LTV = Darlehen ÷ Kaufpreis (ohne Sicherheitsabschlag, keine Ampel)", zahlen: "= " + euro(w.D) + " ÷ " + euro(x.KP) + "\n= " + proz(w.LTV_Markt) + "\nZum Vergleich Bank-LTV (Beleihungsauslauf) = " + proz(w.LTV_Bank) },
       { id: "RS_RENTE", titel: "Restschuld bei Rente", wert: euro(w.RS_Rente, 0), unter: "freiwillig, nur lokal", begriff: "Restschuld",
         formel: "Restschuld nach (Rentenalter − Alter) × 12 Monaten", zahlen: IFP.istZahl(w.RS_Rente) ? "= " + euro(w.RS_Rente) : "Alter und Rentenbeginn nicht angegeben (freiwillig)." }
     ].map(function (k) { k.ampel = amp[k.id]; return k; });
+  }
+  /* D3 (Selbsttest Mike, 28.11.2026): Gesamt-Übersicht – gemeinsam für Auswertung und PDF */
+  function gesamtUebersicht(erg, ks) {
+    var z = { rot: 0, gelb: 0, gruen: 0, unvollstaendig: 0 };
+    erg.ampeln.forEach(function (q) { if (z[q.status] !== undefined) z[q.status]++; });
+    var namen = { rot: "kritisch", gelb: "prüfen", gruen: "gut", unvollstaendig: "unvollständig" };
+    var teile = ["rot", "gelb", "gruen", "unvollstaendig"].filter(function (k) { return z[k] > 0; }).map(function (k) { return { status: k, anzahl: z[k], text: z[k] + " " + namen[k] }; });
+    var kritisch = ks.filter(function (k) { return k.ampel && k.ampel.status === "rot"; }).map(function (k) { return k.pruefName || k.titel; });
+    var summe = teile.reduce(function (a, t) { return a + t.anzahl; }, 0);
+    var bew = teile.filter(function (t) { return t.status !== "unvollstaendig"; }), unv = teile.filter(function (t) { return t.status === "unvollstaendig"; })[0] || null;
+    return { teile: teile, bewertet: bew, unvollstaendig: unv, summe: summe, kritisch: kritisch,
+      zaehlText: (bew.length ? bew.map(function (t) { return t.text; }).join(" · ") + " (von " + erg.gesamt.bewertet + " bewerteten Prüfungen)" : "") + (unv ? (bew.length ? " · " : "") + unv.text : ""),
+      kritischText: kritisch.length ? "Kritisch vor allem: " + kritisch.slice(0, 3).join(", ") + (kritisch.length > 3 ? " …" : "") : "" };
   }
   function hueGrund(x, w) {
     var namen = { NE: "Nettoeinkommen", BR: "bestehende Kreditraten", WK: "eigene Wohnkosten", ERW: "Erwachsene im Haushalt" }, f = [];
@@ -537,7 +575,7 @@
   }
   function kennzahlPanel(k) {
     var q = k.ampel;
-    return '<div class="karte"><div class="objekt-zeile"><h3 style="flex:1;margin:0">So rechnet die Bank: ' + esc(k.titel) + "</h3>" + (q ? ampel(q.status) : "") + "</div>" +
+    return '<div class="karte"><div class="objekt-zeile"><h3 style="flex:1;margin:0">So rechnet die Bank: ' + esc(k.titel) + "</h3>" + (q ? ampel(q.status, null, k.ampelVor) : "") + "</div>" +
       '<p class="klein"><b>' + esc(k.begriff) + ":</b> " + esc(IFP.GLOSSAR[k.begriff] || "") + "</p>" +
       '<pre class="rechenweg">' + esc(k.formel + "\n" + k.zahlen) + "</pre>" +
       (q && q.status === "unvollstaendig" ? '<p class="klein"><b>Warum grau?</b> ' + esc(ampelZusatz(q)) + "</p>" : "") +
@@ -560,12 +598,11 @@
   }
 
   V.auswertung = function () {
-    var erg = IFP.ergebnis(), ks = kennzahlen(erg), g = erg.gesamt, z = { gruen: 0, gelb: 0, rot: 0, unvollstaendig: 0 };
-    erg.ampeln.forEach(function (q) { if (z[q.status] !== undefined) z[q.status]++; });
+    var erg = IFP.ergebnis(), ks = kennzahlen(erg), g = erg.gesamt, gu = gesamtUebersicht(erg, ks);
     var aktiv = ks.filter(function (k) { return k.id === aktiveKennzahl; })[0] || ks[1];
     var kachel = function (k) {
       var q = k.ampel, nb = q && q.status === "nichtbewertet";
-      return '<button class="kachel' + (k.id === aktiv.id ? " aktiv" : "") + (nb ? " nb" : "") + '" data-aktion="kennzahl" data-id="' + k.id + '" aria-pressed="' + (k.id === aktiv.id) + '"><span class="t">' + esc(k.titel) + '<span aria-hidden="true">ⓘ</span></span><span class="z">' + k.wert + "</span>" + (q ? ampel(q.status) : "") + '<span class="u">' + esc(q && (q.status === "unvollstaendig" || nb) ? ampelZusatz(q) : k.unter) + "</span></button>";
+      return '<button class="kachel' + (k.id === aktiv.id ? " aktiv" : "") + (nb ? " nb" : "") + '" data-aktion="kennzahl" data-id="' + k.id + '" aria-pressed="' + (k.id === aktiv.id) + '"><span class="t">' + esc(k.titel) + '<span aria-hidden="true">ⓘ</span></span><span class="z">' + (k.wertHtml || k.wert) + "</span>" + (q ? ampel(q.status, null, k.ampelVor) : (k.ohneAmpel ? '<span class="info-pille">Info · keine Ampel</span>' : "")) + '<span class="u">' + esc(q && (q.status === "unvollstaendig" || nb) ? ampelZusatz(q) : k.unter) + "</span></button>";
     };
     var istPflicht = function (k) { var d = IFP.SCHWELLEN_STANDARD[k.id]; return d && d.art === "pflicht"; };
     var kacheln = '<h3 class="gruppen-titel">Das prüft die Bank <span class="klein zweit">(fließt ins Gesamturteil ein)</span></h3><div class="kacheln">' + ks.filter(istPflicht).map(kachel).join("") + "</div>" +
@@ -575,10 +612,15 @@
       rechenTabelle(hb.map(function (h) { return ["", esc(h[0]), h[1]]; }), "Stellschrauben") +
       (Z.objekt.felder.HG_nu && Z.objekt.felder.HG_nu.zustand === "annahme" ? '<p class="klein"><span class="badge annahme">Annahme</span> Gerechnet mit dem geschätzten nicht umlagefähigen Hausgeld.</p>' : "") + "</div>" : "";
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Auswertung</h2><span class="klein zweit">Stand ' + new Date().toLocaleDateString("de-DE") + "</span></div>" +
-      '<div class="karte flach"><div class="objekt-zeile"><b>Gesamt:</b> ' + ampel(g.status) + ' <span class="klein">' + g.gruen + " von " + g.bewertet + " bewerteten Prüfungen grün</span></div>" +
+      '<div class="karte flach gesamt-box"><div class="objekt-zeile"><b>Gesamt:</b> <span class="ampel-gross">' + ampel(g.status) + "</span></div>" +
+      (gu.summe ? '<div class="balken" role="img" aria-label="' + esc(gu.zaehlText) + '">' + gu.teile.map(function (t) { return '<span class="seg ' + t.status + '" style="flex:' + t.anzahl + '"></span>'; }).join("") + "</div>" +
+        '<p class="klein zaehl" aria-hidden="true">' + gu.bewertet.map(function (t) { return '<span class="punkt ' + t.status + '">●</span> ' + esc(t.text); }).join(" &nbsp;") +
+        (gu.bewertet.length ? ' <span class="zweit">(von ' + g.bewertet + " bewerteten Prüfungen)</span>" : "") +
+        (gu.unvollstaendig ? (gu.bewertet.length ? " &nbsp;· " : "") + '<span class="punkt unvollstaendig">●</span> ' + esc(gu.unvollstaendig.text) : "") + "</p>" : "") +
+      (gu.kritischText ? '<p class="klein" style="margin:.25rem 0 0"><b>' + esc(gu.kritischText) + "</b></p>" : "") +
       (g.status === "unvollstaendig" ? '<p class="klein" style="margin-top:.5rem">Kein Gesamturteil, solange Pflichtprüfungen offen sind: ' + esc(g.offen.join(", ")) + "." +
         (g.tendenz ? " <b>Tendenz mit Annahme: " + AMPEL[g.tendenz][1] + "</b> – belege den angenommenen Wert, dann wird daraus ein echtes Urteil." : "") + "</p>" : "") +
-      '<div class="ampel-zusammen" style="margin-top:.5rem">' + ampel("rot", "(" + z.rot + ")") + ampel("gelb", "(" + z.gelb + ")") + ampel("gruen", "(" + z.gruen + ")") + ampel("unvollstaendig", "(" + z.unvollstaendig + ")") + "</div></div>";
+      "</div>";
     return nichtBestaetigt() + eigeneHinweis() + '<div class="mit-panel drei"><section>' + kopf + heroHTML(erg) + kacheln + hebel +
       '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnet die Bank</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
       '<div class="btn-reihe"><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button><button class="btn primaer" data-aktion="gehe" data-ziel="praesentation">Präsentation für die Bank</button></div></div></div>';
@@ -587,7 +629,7 @@
   V.bank = function () {
     var erg = IFP.ergebnis(), ks = kennzahlen(erg);
     var uebersicht = '<nav class="karte flach" aria-label="Kennzahlen im Überblick"><h3>Überblick</h3><ul class="chip-liste">' + ks.map(function (k) {
-      return '<li><a href="#bank" data-aktion="springe" data-ziel="kz-' + k.id + '">' + esc(k.titel) + " " + (k.ampel ? ampel(k.ampel.status) : "") + "</a></li>"; }).join("") + "</ul></nav>";
+      return '<li><a href="#bank" data-aktion="springe" data-ziel="kz-' + k.id + '">' + esc(k.titel) + " " + (k.ampel ? ampel(k.ampel.status, null, k.ampelVor) : "") + "</a></li>"; }).join("") + "</ul></nav>";
     return "<h2>So rechnet die Bank</h2><p>Alle Kennzahlen mit Formel, deinen eingesetzten Zahlen und Schwellen. Grundlage: Formel-Spezifikation " + IFP.SPEZ + ".</p>" + uebersicht +
       ks.map(function (k) { return '<div id="kz-' + k.id + '" tabindex="-1">' + kennzahlPanel(k) + "</div>"; }).join("") + '<p class="klein zweit">Banken rechnen unterschiedlich. Die Werte sind Orientierung, keine Finanzberatung und keine Zusage einer Bank.</p>';
   };
@@ -687,7 +729,7 @@
       '<p class="klein zweit">' + [x.WFL ? zahl(x.WFL, 1) + " m²" : "", o.felder.BJ && o.felder.BJ.wert ? "Baujahr " + o.felder.BJ.wert : "", o.bundesland || ""].filter(Boolean).join(" · ") + "</p>" +
       '<div class="sv-zahlen"><div>Kaufpreis<b>' + euro(x.KP, 0) + "</b></div><div>Darlehen<b>" + euro(w.D, 0) + "</b></div><div>Rate / Monat<b>" + euro(w.R) + "</b></div><div>Cashflow / Monat<b>" + euro(w.CF) + "</b></div></div>" +
       '<p style="margin:.5rem 0"><b>Gesamt:</b> ' + ampel(erg.gesamt.status) + ' <span class="klein">' + erg.gesamt.gruen + " von " + erg.gesamt.bewertet + " Prüfungen grün" + (erg.gesamt.tendenz ? " · Tendenz mit Annahme: " + AMPEL[erg.gesamt.tendenz][1] : "") + "</span></p>" +
-      '<ul class="sv-ampeln">' + ks.map(function (k) { return "<li><span>" + esc(k.titel) + "</span><span>" + k.wert + " " + (k.ampel ? ampel(k.ampel.status) : "") + "</span></li>"; }).join("") + "</ul>" +
+      '<ul class="sv-ampeln">' + ks.map(function (k) { return "<li><span>" + esc(k.titel) + "</span><span>" + k.wert + " " + (k.ampel ? ampel(k.ampel.status, null, k.ampelVor) : "") + "</span></li>"; }).join("") + "</ul>" +
       '<p class="klein zweit" style="margin-top:.5rem">Erstellt mit Immo Finanz Pilot am ' + new Date().toLocaleDateString("de-DE") + " · keine Finanzberatung · Grundlage: Formel-Spezifikation " + IFP.SPEZ + "</p></div>";
   }
   V.praesentation = function () {
@@ -723,7 +765,7 @@
     return eigeneHinweis() + '<div class="mit-panel drei"><section>' + links + '</section><aside class="panel immer">' + rechts + '</aside><div class="aktionen"><div class="btn-reihe"><button class="btn primaer" data-aktion="pdf">' + (entwurf ? "Entwurf als PDF erstellen" : "PDF erstellen") + '</button><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button></div></div></div>';
   };
 
-  IFP.ui = { kennzahlen: kennzahlen, offenePunkte: offenePunkte, stellschrauben: stellschrauben, feldWertText: feldWertText, schwelleText: schwelleText, ampelZusatz: ampelZusatz, lueckenText: lueckenText, euro: euro, zahl: zahl, proz: proz };
+  IFP.ui = { gesamtUebersicht: gesamtUebersicht, kennzahlen: kennzahlen, offenePunkte: offenePunkte, stellschrauben: stellschrauben, feldWertText: feldWertText, schwelleText: schwelleText, ampelZusatz: ampelZusatz, lueckenText: lueckenText, euro: euro, zahl: zahl, proz: proz };
 
   function speicherOrt() { return IFP.objekte.modus === "supabase" ? "Supabase (Region EU, Frankfurt) mit pseudonymer Kennung" : "nur auf diesem Gerät"; }
   V.objekte = function () {
@@ -810,7 +852,8 @@
       '<h2>Datenfluss</h2><div class="datenfluss"><div class="box"><b>1 · Dein Gerät</b><br><span class="klein">PDF wird hier in Text umgewandelt</span></div><div class="box"><b>2 · Make</b> <span class="klein">(Automatisierungs-Dienst)</span><br><span class="klein">leitet nur den Exposé-Text weiter</span></div><div class="box"><b>3 · KI-Dienst (Gemini)</b><br><span class="klein">liest Angaben aus, rechnet nie</span></div><div class="box lokal"><b>Bleibt auf dem Gerät</b><br><span class="klein">Einkommen, Haushalt, Alter, Profil, Fotos</span></div></div>' +
       '<div class="karte" style="margin-top:1rem"><h3>Speicherung</h3><ul><li>Entwurf und Einstellungen: im Browser dieses Geräts.</li><li>„Meine Objekte“: in <b>Supabase</b> (Datenbank-Dienst, Server in Frankfurt) unter einer <b>pseudonymen Kennung</b> (zufällige Nummer statt Name, ohne Login) – nur Objekt- und Finanzierungsdaten mit kurzen Belegstellen aus dem Exposé (max. ca. 120 Zeichen). Jede Kennung sieht nur ihre eigenen Objekte. <b>Automatische Löschung 6 Monate nach der letzten Änderung</b>; vorher jederzeit unter „Meine Daten“.</li><li>Exposé-Text: wird von der App nicht gespeichert, nur kurze Belegstellen (siehe oben). Nach Anbindung der KI kann er kurzzeitig im Make-Ausführungsprotokoll stehen; die Frist wird vor der Live-Anbindung festgelegt und hier genannt.</li><li>KI-Dienst: geplant ist Google Gemini über Make im <b>bezahlten Tarif mit Datenschutz-Zusatz – Eingaben werden nicht zum Training genutzt</b>. Trotzdem geht nur der Exposé-Text an die KI, den du vorher sehen und kürzen kannst – nie Einkommen, Haushalt, Alter, Profil oder Fotos. Im Prototyp ist die Live-KI noch nicht angeschlossen (Demo-Modus).</li><li>Rechenregeln: in der Projektdokumentation offengelegt (Formel-Spezifikation, Stand ' + IFP.SPEZ.replace("03 ", "") + ') – alle Werte rechnet die App selbst.</li></ul><p><a href="#daten">Daten exportieren oder löschen</a> · <a href="../datenschutz.html">Datenschutzerklärung</a></p></div>' +
       '<div class="karte"><h3>Was die KI tut – und was nicht</h3><ul><li>Liest Angaben aus dem Exposé und zeigt die Fundstelle im Originalwortlaut.</li><li>Zeigt fehlende Unterlagen und Widersprüche.</li><li>Erklärt berechnete Kennzahlen und schlägt bearbeitbare Texte vor.</li><li><b>Rechnet nie</b>, erfindet keine fehlenden Werte, Vergleichspreise oder Fundstellen.</li></ul><p class="klein">KI-Inhalte sind gekennzeichnet. Diese Kennzeichnung ist eine Produktentscheidung und keine Bestätigung rechtlicher Konformität.</p></div>' +
-      '<div class="karte flach"><h3>Haftung</h3><p class="klein">Alle Berechnungen beruhen auf deinen Eingaben und vereinfachten Modellannahmen. Keine Gewähr für Richtigkeit oder Bankzusagen.</p></div>';
+      '<div class="karte flach"><h3>Haftung</h3><p class="klein">Alle Berechnungen beruhen auf deinen Eingaben und vereinfachten Modellannahmen. Keine Gewähr für Richtigkeit oder Bankzusagen.</p></div>' +
+      '<div class="karte flach"><h3>Datenquellen</h3><p class="klein">Bundesland aus der PLZ: feste Liste auf deinem Gerät, erstellt aus dem Paket „german-metadata“ (MIT-Lizenz). Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL) und <a href="https://www.govdata.de" target="_blank" rel="noopener">GovData</a> (Datenlizenz Deutschland – Namensnennung 2.0). Keine KI, keine Übertragung.</p></div>';
   };
 
   V.daten = function () {
@@ -880,7 +923,9 @@
     seiten = seiten || IFP.DEMO_E3_SEITEN;
     IFP.sitzung.exposeSeiten = seiten; if (!IFP.sitzung.exposeName) IFP.sitzung.exposeName = "Beispiel-Exposé Leipzig (fiktiv)";
     IFP.neuesObjekt(); var o = Z.objekt, d = IFP.DEMO_E3;
-    o.quelle = "demo"; o.adresse = d.adresse; o.ort = "Leipzig"; o.bundesland = "Sachsen"; o.bundeslandAbgeleitet = true;
+    o.quelle = "demo"; o.adresse = d.adresse; o.ort = "Leipzig"; o.plz = IFP.plzAusText(d.adresse);
+    /* D1: Bundesland regelbasiert aus der PLZ – gelb nur, wenn PLZ fehlt, unbekannt ist, PLZ und Ort sich widersprechen oder der Ort mehrdeutig ist */
+    o.ortPruefung = IFP.ortPruefen(o.plz, o.ort); o.bundesland = o.ortPruefung.bundesland || ""; o.bundeslandAbgeleitet = o.ortPruefung.status !== "eindeutig";
     Object.keys(d.felder).forEach(function (k) {
       var q = d.felder[k], f = o.felder[k]; if (!f) return;
       f.herkunft = "ki";
@@ -957,7 +1002,16 @@
         else if (wahl) { var k = f.kandidaten[+wahl.value]; f.wert = k.wert; f.fundstelle = { seite: k.seite, ort: k.ort, zitat: k.zitat }; f.herkunft = "bestaetigt"; }
         else { toast("Bitte einen der gefundenen Werte wählen oder einen eigenen Wert eingeben."); break; }
         f.geklaert = true; f.zustand = "wert"; o.bestaetigt = false; speichern(); weiterZumNaechsten(el.dataset.feld, "Übernommen."); break; }
-      case "ort-uebernehmen": o.ort = document.getElementById("f-ort").value.trim(); o.bundesland = document.getElementById("f-bl").value; o.bundeslandAbgeleitet = false; o.felder.ORT.zustand = o.ort ? "wert" : "leer"; o.felder.ORT.wert = o.ort; o.bestaetigt = false; speichern(); weiterZumNaechsten("ORT", "Ort übernommen."); break;
+      case "ort-uebernehmen": o.ort = document.getElementById("f-ort").value.trim(); o.plz = (document.getElementById("f-plz").value || "").trim() || null; o.bundesland = document.getElementById("f-bl").value;
+        if (o.plz && !/^\d{5}$/.test(o.plz)) { toast("Bitte eine fünfstellige PLZ eingeben oder das Feld leeren."); break; }
+        o.ortPruefung = IFP.ortPruefen(o.plz, o.ort);
+        if (!o.bundesland && o.ortPruefung.bundesland) o.bundesland = o.ortPruefung.bundesland;
+        if (o.plz && o.ortPruefung.bundesland && o.bundesland !== o.ortPruefung.bundesland) { /* PLZ ist maßgeblich: wählt die Nutzerin das Bundesland der PLZ, gilt das als bewusste Bestätigung */
+          /* D1: Widerspruch bleibt gelb und offen, bis PLZ, Ort und Bundesland zusammenpassen */
+          o.ortPruefung = { status: "widerspruch", bundesland: o.ortPruefung.bundesland, grund: "PLZ " + o.plz + " gehört zu " + o.ortPruefung.bundesland + ", gewählt ist " + (o.bundesland || "kein Bundesland") + "." };
+          o.bundeslandAbgeleitet = true; o.felder.ORT.wert = o.ort; o.felder.ORT.zustand = o.ort ? "wert" : "leer"; o.bestaetigt = false; speichern(); render();
+          toast("Passt nicht zusammen: " + o.ortPruefung.grund + " Bitte PLZ, Ort oder Bundesland korrigieren."); break;
+        } o.bundeslandAbgeleitet = false; o.felder.ORT.zustand = o.ort ? "wert" : "leer"; o.felder.ORT.wert = o.ort; o.bestaetigt = false; speichern(); weiterZumNaechsten("ORT", "Ort übernommen."); break;
       case "feld-speichern": case "feld-annahme": {
         var id = el.dataset.feld, d = IFP.FELDER.filter(function (x) { return x.id === id; })[0], f2 = o.felder[id], roh = document.getElementById("f-wert").value, wl2 = f2.zustand === "leer";
         if (d.text) { f2.wert = roh.trim() || null; f2.zustand = f2.wert ? "wert" : "leer"; }
@@ -999,7 +1053,7 @@
       case "glossar": dialog(el.dataset.begriff, "<p>" + esc(IFP.GLOSSAR[el.dataset.begriff] || "") + "</p>", [{ text: "Schließen", primaer: true }]); break;
       case "erklaeren": {
         var box = document.getElementById("erkl-" + el.dataset.id);
-        if (box) box.innerHTML = '<div class="hinweis ki"><b>Standarderklärung</b> <span class="badge demo">KI noch nicht angebunden</span><p class="klein" style="margin:.25rem 0 0">' + esc(IFP.GLOSSAR[{ CF: "Cashflow", DSCR: "DSCR", LTV_BANK: "Beleihungsauslauf", MIETE_REF: "Nötige Miete/m²", KPF: "Kaufpreisfaktor", BMR: "Bruttomietrendite", EK_KNK: "Kaufnebenkosten", HUE: "Haushaltsüberschuss", KP_REF: "Kaufpreis/m² vs. Markt", RS_RENTE: "Restschuld" }[el.dataset.id]] || "") + "</p></div>";
+        if (box) box.innerHTML = '<div class="hinweis ki"><b>Standarderklärung</b> <span class="badge demo">KI noch nicht angebunden</span><p class="klein" style="margin:.25rem 0 0">' + esc(IFP.GLOSSAR[{ CF: "Cashflow", DSCR: "DSCR", LTV_BANK: "Beleihungsauslauf", MIETE_REF: "Nötige Miete/m²", KPF: "Kaufpreisfaktor", BMR: "Bruttomietrendite", EK_KNK: "Kaufnebenkosten", HUE: "Haushaltsüberschuss", KP_REF: "Kaufpreis/m² vs. Markt", RS_RENTE: "Restschuld", LTV_MARKT: "Markt-LTV" }[el.dataset.id]] || "") + "</p></div>";
         break; }
       case "objekt-speichern":
         if (!o.bestaetigt) { toast("Bitte zuerst die Werte bestätigen."); break; }

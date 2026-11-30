@@ -140,11 +140,30 @@
       });
       S.y += 25;
       S.schrift(11, true); S.farbe(FARBE.text); doc.text("Gesamturteil:", R, S.y); var gw = S.ampel(erg.gesamt.status, R + 28, S.y);
-      S.schrift(9.5); S.farbe(FARBE.grau); doc.text(t(erg.gesamt.gruen + " von " + erg.gesamt.bewertet + " bewerteten Prüfungen gut"), R + 31 + gw, S.y); S.y += 5;
+      /* D3 (Selbsttest Mike): ein Urteil, schmaler Balken, Zählung als Text, kritische Prüfungen benannt – wie in der App */
+      var gu = U.gesamtUebersicht(erg, ks); S.y += 3;
+      if (gu.summe) {
+        var bx0 = R, bbr = S.innen, x0 = bx0;
+        gu.teile.forEach(function (tl) {
+          var bw = bbr * tl.anzahl / gu.summe, fc = { rot: FARBE.rot, gelb: FARBE.gelb, gruen: FARBE.gruen }[tl.status] || FARBE.grau;
+          doc.setFillColor.apply(doc, fc); doc.rect(x0, S.y, Math.max(bw - 0.6, 0.5), 2.2, "F"); x0 += bw;
+        });
+        S.y += 6.5; var xt = R;
+        var punkt = function (tl) {
+          var fc = { rot: FARBE.rot, gelb: FARBE.gelb, gruen: FARBE.gruen }[tl.status] || FARBE.grau;
+          doc.setFillColor.apply(doc, fc); doc.circle(xt + 1.2, S.y - 1.1, 1.1, "F");
+          S.schrift(9.5, true); S.farbe(FARBE.text); doc.text(t(tl.text), xt + 3.4, S.y); xt += 3.4 + doc.getTextWidth(t(tl.text)) + 4;
+        };
+        gu.bewertet.forEach(punkt);
+        if (gu.bewertet.length) { S.schrift(9.5); S.farbe(FARBE.grau); var vt = t("(von " + erg.gesamt.bewertet + " bewerteten Prüfungen)"); doc.text(vt, xt, S.y); xt += doc.getTextWidth(vt) + 4; }
+        if (gu.unvollstaendig) punkt(gu.unvollstaendig);
+        S.farbe(FARBE.text); S.y += 5;
+      }
+      if (gu.kritischText) { S.schrift(9.5, true); S.farbe(FARBE.rot); doc.text(t(gu.kritischText), R, S.y); S.farbe(FARBE.text); S.y += 5; }
       if (erg.gesamt.status === "unvollstaendig") S.absatz("Kein Gesamturteil, solange Pflichtprüfungen offen sind: " + erg.gesamt.offen.join(", ") + "." + (erg.gesamt.tendenz ? " Tendenz mit Annahme: " + { gruen: "gut", gelb: "prüfen", rot: "kritisch" }[erg.gesamt.tendenz] + "." : ""), { gr: 9, farbe: FARBE.grau });
       S.y += 2;
       S.tabelle([{ b: 62 }, { b: 30, rechts: true }, { b: 32 }, { b: S.innen - 124 }],
-        ks.filter(pflicht).map(function (k) { var q = k.ampel; return [k.titel, k.wert, { ampel: q ? q.status : "unvollstaendig" }, { grau: true, text: q && q.status === "unvollstaendig" ? U.ampelZusatz(q) : k.unter }]; }),
+        ks.filter(pflicht).map(function (k) { var q = k.ampel; return [k.titel, k.wert, { ampel: q ? q.status : "unvollstaendig" }, { grau: true, text: q && q.status === "unvollstaendig" ? U.ampelZusatz(q) : (k.ampelVor ? "Ampel: " : "") + k.unter }]; }),
         { kopf: ["Prüfung der Bank", "Wert", "Ampel", "Hinweis"] });
       if (op.length) S.kasten("Entwurf – " + op.length + (op.length === 1 ? " offener Punkt" : " offene Punkte"), op.map(function (p) { return p.text; }).join(" · ") + ". Die betroffenen Werte sind in dieser Präsentation als Annahme oder fehlend gekennzeichnet.", "warnung");
       else S.kasten("Alle Pflichtangaben belegt", "Alle Werte wurden vom Nutzer geprüft und bestätigt.", "ok");
@@ -217,7 +236,8 @@
       ]);
       S.h2("Kennzahlen");
       S.tabelle([{ b: S.innen - 55 }, { b: 55, rechts: true }], [
-        ["Bruttomietrendite (Jahreskaltmiete ÷ Kaufpreis)", proz(w.BMR)], ["Nettomietrendite", proz(w.NMR)], ["Kaufpreisfaktor", zahl(w.KPF)],
+        ["Nettomietrendite", proz(w.NMR)], ["Bruttomietrendite (Jahreskaltmiete ÷ Kaufpreis, Grundlage der Ampel)", proz(w.BMR)], ["Kaufpreisfaktor", zahl(w.KPF)],
+        ["Beleihungsauslauf / Bank-LTV (Darlehen ÷ Beleihungswert)", proz(w.LTV_Bank, 1)], ["Markt-LTV (Darlehen ÷ Kaufpreis, ohne Ampel)", proz(w.LTV_Markt, 1)],
         ["Kaufpreis je m²", euro(w.KP_m2)], ["Kaltmiete je m²", euro(w.KM_m2)], ["Nötige Miete je m² für " + proz(a.ZR, 0) + " Zielrendite", euro(w.KM_noetig_m2)],
         ["Maximaler Kaufpreis bei " + proz(a.ZR, 0) + " Zielrendite", euro(w.KP_max, 0)], ["Eigenkapitalrendite Jahr 1 (vereinfacht)", proz(w.EKR)]
       ]);

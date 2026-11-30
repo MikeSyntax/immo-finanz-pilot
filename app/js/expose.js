@@ -62,3 +62,42 @@
     return laden;
   };
 })();
+
+/* D1 (Selbsttest Mike, 30.11.2026): Bundesland regelbasiert aus der PLZ, nicht durch die KI.
+   Ergebnis { status, bundesland, grund }: status "eindeutig" (keine Bestätigung nötig) oder
+   "plz-fehlt" · "plz-unbekannt" · "widerspruch" · "mehrdeutig" (→ gelb „bitte bestätigen“). */
+(function () {
+  "use strict";
+  var IFP = window.IFP;
+  function basis(n) {
+    n = String(n || "").normalize("NFC").toLowerCase().trim();
+    return n.split(/\s*[(\/,]|\s+(?:am|an|a\.|i\.|im|in|ob|bei|u\.a\.|v\.d\.)\s|\s+(?:a\.|i\.)/)[0].trim();
+  }
+  var ortIndex = null;
+  function orte() {
+    if (ortIndex) return ortIndex;
+    var D = IFP.PLZ_DATEN; ortIndex = {};
+    D.orte.forEach(function (liste, i) { liste.split("|").forEach(function (n) { (ortIndex[n] = ortIndex[n] || []).push(D.laender[i]); }); });
+    return ortIndex;
+  }
+  IFP.plzAusText = function (t) { var m = String(t || "").match(/(?:^|\D)(\d{5})(?!\d)/); return m ? m[1] : null; };
+  IFP.bundeslandAusPlz = function (plz) {
+    var D = IFP.PLZ_DATEN; if (!D || !/^\d{5}$/.test(String(plz || ""))) return null;
+    var n = +plz, b = D.bereiche, lo = 0, hi = b.length - 1;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (n < b[m][0]) hi = m - 1; else if (n > b[m][1]) lo = m + 1; else return D.laender[b[m][2]]; }
+    return null;
+  };
+  IFP.ortPruefen = function (plz, ort) {
+    if (!IFP.PLZ_DATEN) return { status: "plz-unbekannt", bundesland: null, grund: "PLZ-Liste nicht geladen." };
+    var laenderOrt = ort ? (orte()[basis(ort)] || []) : [];
+    var einzig = laenderOrt.filter(function (l, i) { return laenderOrt.indexOf(l) === i; });
+    if (!plz) {
+      return { status: einzig.length > 1 ? "mehrdeutig" : "plz-fehlt", bundesland: einzig.length === 1 ? einzig[0] : null,
+        grund: einzig.length > 1 ? "Keine PLZ gefunden und „" + ort + "“ gibt es in mehreren Bundesländern (" + einzig.join(", ") + ")." : "Keine PLZ im Exposé gefunden – Bundesland bitte prüfen." };
+    }
+    var bl = IFP.bundeslandAusPlz(plz);
+    if (!bl) return { status: "plz-unbekannt", bundesland: einzig.length === 1 ? einzig[0] : null, grund: "Die PLZ " + plz + " steht nicht in der PLZ-Liste." };
+    if (einzig.length && einzig.indexOf(bl) < 0) return { status: "widerspruch", bundesland: bl, grund: "PLZ " + plz + " gehört zu " + bl + ", „" + ort + "“ liegt laut Ortsliste in " + einzig.join(", ") + "." };
+    return { status: "eindeutig", bundesland: bl, grund: "Aus PLZ " + plz + " ermittelt" + (einzig.length ? "" : " (Ort nicht in der Ortsliste, PLZ maßgeblich)") + "." };
+  };
+})();

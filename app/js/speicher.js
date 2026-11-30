@@ -11,7 +11,7 @@
   /* Nur erlaubte Felder des Objekts übernehmen (Positivliste statt Negativliste) */
   function bereinigt(o) {
     var c = JSON.parse(JSON.stringify(o));
-    var erlaubt = ["id", "quelle", "adresse", "ort", "bundesland", "bundeslandAbgeleitet", "felder", "bestaetigt", "finanzierung", "ausstattung", "unterlagen", "fundstellenUnterlagen", "warnungen", "kiTexte", "refEigen", "angelegt", "geaendert"];
+    var erlaubt = ["id", "quelle", "adresse", "ort", "bundesland", "bundeslandAbgeleitet", "plz", "ortPruefung", "felder", "bestaetigt", "finanzierung", "ausstattung", "unterlagen", "fundstellenUnterlagen", "warnungen", "kiTexte", "refEigen", "angelegt", "geaendert"];
     Object.keys(c).forEach(function (k) { if (erlaubt.indexOf(k) < 0) delete c[k]; });
     if (c.finanzierung) { delete c.finanzierung.ALT; delete c.finanzierung.RENT; }
     /* Belegstellen aus dem Exposé auf max. 120 Zeichen kürzen (Datensparsamkeit, Entscheidung E-04) */

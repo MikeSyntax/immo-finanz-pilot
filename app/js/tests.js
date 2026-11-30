@@ -65,6 +65,15 @@
       var neg = IFP.fundstelleSuchen("Kaufpreis 150.000 €", IFP.DEMO_E3_SEITEN);
       erg.push({ fall: "Fundstellen Beispiel-Exposé", pruefung: "erfundene Fundstelle wird erkannt", soll: "nicht gefunden", ist: neg.gefunden ? "gefunden" : "nicht gefunden", ok: !neg.gefunden });
     }
+    // D1: Bundesland aus PLZ (regelbasiert, keine KI)
+    if (IFP.ortPruefen && IFP.PLZ_DATEN) {
+      [["04277", "Leipzig", "eindeutig", "Sachsen"], ["04600", "Altenburg", "eindeutig", "Thüringen"], ["60311", "Frankfurt am Main", "eindeutig", "Hessen"],
+       ["15230", "Frankfurt (Oder)", "eindeutig", "Brandenburg"], ["76139", "Karlsruhe", "eindeutig", "Baden-Württemberg"], ["10115", "Berlin", "eindeutig", "Berlin"],
+       ["04277", "München", "widerspruch", "Sachsen"], [null, "Frankfurt", "mehrdeutig", null], [null, "Leipzig", "plz-fehlt", "Sachsen"], ["00001", "Leipzig", "plz-unbekannt", "Sachsen"]
+      ].forEach(function (c) { var r = IFP.ortPruefen(c[0], c[1]); var ok = r.status === c[2] && r.bundesland === c[3];
+        erg.push({ fall: "Bundesland aus PLZ (D1)", pruefung: (c[0] || "ohne PLZ") + " " + c[1], soll: c[2] + " · " + (c[3] || "–"), ist: r.status + " · " + (r.bundesland || "–"), ok: ok }); });
+      erg.push({ fall: "Bundesland aus PLZ (D1)", pruefung: "PLZ aus Adresse", soll: "04277", ist: IFP.plzAusText("Beispielweg 12, 04277 Leipzig"), ok: IFP.plzAusText("Beispielweg 12, 04277 Leipzig") === "04277" });
+    }
     return erg;
   }
   IFP.tests = { ausfuehren: ausfuehren, faelle: faelle };
