@@ -64,6 +64,10 @@
       zit.forEach(function (z) { var t = IFP.fundstelleSuchen(z[1], IFP.DEMO_E3_SEITEN); erg.push({ fall: "Fundstellen Beispiel-Exposé", pruefung: z[0] + ": „" + z[1] + "“", soll: "gefunden", ist: t.gefunden ? "gefunden (S. " + t.seite + ")" : "nicht gefunden", ok: t.gefunden }); });
       var neg = IFP.fundstelleSuchen("Kaufpreis 150.000 €", IFP.DEMO_E3_SEITEN);
       erg.push({ fall: "Fundstellen Beispiel-Exposé", pruefung: "erfundene Fundstelle wird erkannt", soll: "nicht gefunden", ist: neg.gefunden ? "gefunden" : "nicht gefunden", ok: !neg.gefunden });
+      // 0.8.1: toleranter Abgleich bei Tabellen-PDFs (Spalten vermischt) – Zahlen müssen trotzdem exakt stimmen
+      var tab = ["x", "Kaufpreis 261.900,00 e wesentlicher Gas\n Außen-Provision 3,57% inkl. der ges. Energieträger\n MwSt\n PLZ 76229 Endenergiebedarf 168,9 kWh/(m2 a)\n Ort Karlsruhe Energieausweis 10.06.2036\n / Grötzingen gültig bis"];
+      [["Außen-Provision 3,57% inkl. der ges. MwSt", true], ["Ort Karlsruhe / Grötzingen", true], ["Außen-Provision 4,76% inkl. der ges. MwSt", false], ["Kaufpreis 216.900,00", false], ["Ort Karlsruhe / Durlach", false]]
+        .forEach(function (c) { var t = IFP.fundstelleSuchen(c[0], tab); erg.push({ fall: "Fundstellen Tabellen-PDF (0.8.1)", pruefung: "„" + c[0] + "“", soll: c[1] ? "gefunden (verteilt)" : "nicht gefunden", ist: t.gefunden ? "gefunden" + (t.verteilt ? " (verteilt)" : "") : "nicht gefunden", ok: t.gefunden === c[1] }); });
     }
     // D1: Bundesland aus PLZ (regelbasiert, keine KI)
     if (IFP.ortPruefen && IFP.PLZ_DATEN) {

@@ -17,8 +17,24 @@
     if (!zitat || !seiten) return { gefunden: false, seite: null };
     var z = norm(zitat);
     for (var i = 0; i < seiten.length; i++) if (norm(seiten[i]).indexOf(z) >= 0) return { gefunden: true, seite: i + 1 };
+    /* 0.8.1: Toleranter Abgleich für Tabellen-PDFs (Spalten werden beim Auslesen vermischt).
+       Alle Wörter und Zahlen des Zitats müssen in derselben Reihenfolge auf EINER Seite stehen,
+       mit höchstens 60 fremden Zeichen zwischen zwei Wörtern. Zahlen müssen also genau so im Text stehen. */
+    var w = woerter(z);
+    if (w.length >= 2) for (var j = 0; j < seiten.length; j++) if (inReihe(w, norm(seiten[j]))) return { gefunden: true, seite: j + 1, verteilt: true };
     return { gefunden: false, seite: null };
   };
+  function woerter(s) { return s.replace(/[^0-9a-zäöüß.,%²³/()-]+/gi, " ").split(" ").map(function (x) { return x.replace(/^[.,/()-]+|[.,/()-]+$/g, ""); }).filter(function (x) { return x.length >= 2 || /\d/.test(x); }); }
+  function inReihe(w, text) {
+    var start = text.indexOf(w[0]);
+    while (start >= 0) {
+      var pos = start + w[0].length, ok = true;
+      for (var k = 1; k < w.length; k++) { var n = text.indexOf(w[k], pos); if (n < 0 || n - pos > 60) { ok = false; break; } pos = n + w[k].length; }
+      if (ok) return true;
+      start = text.indexOf(w[0], start + 1);
+    }
+    return false;
+  }
 
   /* PDF lokal in Text umwandeln. fortschritt(seite, gesamt) */
   IFP.pdfZuText = function (datei, fortschritt) {

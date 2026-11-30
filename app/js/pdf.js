@@ -120,7 +120,9 @@
       var pflicht = function (k) { var d = IFP.SCHWELLEN_STANDARD[k.id]; return d && d.art === "pflicht"; };
       var titel = o.adresse || o.ort || "Objekt ohne Namen", heute = new Date().toLocaleDateString("de-DE");
       var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
-      doc.setProperties({ title: "Objekt-Präsentation – " + titel, subject: "Objekt-Präsentation für die Bank", creator: "Immo Finanz Pilot " + IFP.VERSION });
+      var kiT = o.kiTexte && o.kiTexte.zusammenfassung, mitKI = !!(kiT && kiT.an && kiT.geprueft && kiT.text);
+      doc.setProperties({ title: "Objekt-Präsentation – " + titel, subject: "Objekt-Präsentation für die Bank", creator: "Immo Finanz Pilot " + IFP.VERSION,
+        keywords: mitKI ? "KI-generierter Textanteil: Zusammenfassung (Google Gemini), vom Nutzer geprüft und übernommen; Zahlen von der App berechnet" : "ohne KI-generierte Textanteile; Zahlen von der App berechnet" });
       var S = Seite(doc), R = S.R, nr = 0;
 
       /* ----- Deckblatt + Kapitel 1 Kurzfassung (Seite 1) ----- */
@@ -177,7 +179,7 @@
       var hb1 = U.stellschrauben(erg);
       if (hb1.length) { S.h2("Was müsste sich ändern? (Auszug)"); S.tabelle([{ b: S.innen - 60 }, { b: 60, rechts: true }], hb1.slice(0, 3).map(function (h) { return [h[0], h[1]]; }), { gr: 9 }); S.absatz("Vollständig mit Rechenweg in Kapitel „So rechnet die Bank“.", { gr: 8, farbe: FARBE.grau }); }
       var ki = o.kiTexte && o.kiTexte.zusammenfassung;
-      if (ki && ki.an && ki.geprueft && ki.text) { S.h2("Zusammenfassung"); S.absatz(ki.text); S.absatz("KI-generiert, vom Nutzer geprüft.", { gr: 8, farbe: FARBE.grau }); }
+      if (ki && ki.an && ki.geprueft && ki.text) { S.h2("Zusammenfassung"); S.absatz(ki.text); S.absatz(ki.ki === false ? "Demo-Text, vom Nutzer geprüft." : "KI-Textvorschlag (Google Gemini), vom Nutzer geprüft und übernommen.", { gr: 8, farbe: FARBE.grau }); }
 
       /* ----- Kapitel 2 Objekt-Steckbrief ----- */
       S.kapitel(++nr, "Objekt-Steckbrief");

@@ -142,7 +142,7 @@
 
   V.einwilligung = function () {
     return '<div class="karte"><h2>Bevor die KI dein Exposé liest</h2>' +
-      '<ul class="klein" style="margin:.25rem 0 .75rem"><li><b>Was geht raus?</b> Nur der Exposé-Text.</li><li><b>Was nie?</b> Einkommen, Haushalt, Alter, Profil, Fotos.</li><li><b>Wofür?</b> Die KI liest Kaufpreis, Miete usw. aus – du prüfst jeden Wert.</li><li><b>Pflicht?</b> Nein. Ohne Zustimmung gibst du die Werte selbst ein.</li></ul>' +
+      '<ul class="klein" style="margin:.25rem 0 .75rem"><li><b>Was geht raus?</b> Der Exposé-Text – und nur wenn du „KI-Einordnung“ oder „Vorschlag erzeugen“ tippst: Objekt-, Finanzierungs- und Marktdaten.</li><li><b>Was nie?</b> Einkommen, Haushalt, Alter, Profil, Fotos.</li><li><b>Wofür?</b> Die KI liest Kaufpreis, Miete usw. aus – du prüfst jeden Wert.</li><li><b>Pflicht?</b> Nein. Ohne Zustimmung gibst du die Werte selbst ein.</li></ul>' +
       "<p>Zum Auslesen schickt die App <b>nur den Text des Exposés</b> an den Automatisierungsdienst <b>Make</b> und von dort an den KI-Dienst <b>Google Gemini</b>. Einkommen, Haushalt und Profil werden nie gesendet.</p>" +
       '<div class="hinweis warnung"><b>Bitte vorher schwärzen:</b> Namen von Mietern oder Verkäufern, Telefonnummern, E-Mail-Adressen und Vertragsdaten. Das Beispiel-Exposé enthält nur erfundene Angaben.</div>' +
       '<div class="hinweis"><b>Was mit den Daten passiert:</b><ul class="klein" style="margin:.25rem 0 0"><li><b>Make</b> (Automatisierungs-Dienst, Rechenzentrum in der EU) nimmt den Text an und gibt ihn an die KI weiter. Make speichert das Ausführungsprotokoll mit dem Text <b>7 Tage</b>, danach wird es gelöscht.</li><li><b>Google Gemini</b> im <b>bezahlten Tarif</b>: Google nutzt deine Eingaben <b>nicht zum Training</b> und verarbeitet sie als Auftragsverarbeiter. Google speichert Anfragen und Antworten für <b>begrenzte Zeit</b> zur Missbrauchserkennung; eine genaue Frist nennt Google nicht. Die Verarbeitung kann außerhalb der EU stattfinden; dafür gelten EU-Standardvertragsklauseln.</li><li>Die App selbst speichert den Exposé-Text nicht. Nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</li><li>Die KI-Funktion ist nur für <b>Volljährige</b> (ab 18 Jahren) gedacht.</li></ul></div>' +
@@ -198,6 +198,7 @@
     if (f.herkunft === "manuell" && f.zustand !== "leer") b.push('<span class="badge korrigiert">selbst eingegeben</span>');
     if (f.abgeleitet) b.push('<span class="badge unsicher">abgeleitet</span>');
     if (f.fundstelleGeprueft === false) b.push('<span class="badge unsicher">Fundstelle nicht nachweisbar</span>');
+    if (f.fundstelleGeprueft && f.fundstelle && f.fundstelle.verteilt) b.push('<span class="badge" title="Die Wörter der Fundstelle stehen im Exposé in dieser Reihenfolge, aber durch Tabellenspalten getrennt.">Fundstelle über Tabelle verteilt</span>');
     return b.join(" ");
   }
   /* Nach dem Klären eines Werts direkt zum nächsten offenen Punkt springen (Rückmeldung Mike, 25.11.2026):
@@ -622,7 +623,7 @@
         (g.tendenz ? " <b>Tendenz mit Annahme: " + AMPEL[g.tendenz][1] + "</b> – belege den angenommenen Wert, dann wird daraus ein echtes Urteil." : "") + "</p>" : "") +
       "</div>";
     return nichtBestaetigt() + eigeneHinweis() + '<div class="mit-panel drei"><section>' + kopf + heroHTML(erg) + kacheln + hebel +
-      '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnet die Bank</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
+      kiEinordnungBox() + '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnet die Bank</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
       '<div class="btn-reihe"><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button><button class="btn primaer" data-aktion="gehe" data-ziel="praesentation">Präsentation für die Bank</button></div></div></div>';
   };
 
@@ -689,7 +690,7 @@
       zeile("Kaufpreis pro m²", w.KP_m2, ref.kaufpreisM2, euro(w.KP_m2) + "/m²") +
       zeile("Miete pro m² (Ist / nötig)", w.KM_m2, ref.mieteM2, euro(w.KM_m2) + " / " + euro(w.KM_noetig_m2)) +
       zeile("Angebotsmiete (nur Information)", null, ref.angebotsmieteM2, "–") + marktEinordnung(w, ref) +
-      '<div class="hinweis ki"><b>KI-Einordnung</b> <span class="badge demo">noch nicht angebunden</span><br><span class="klein">Die KI ordnet später nur diese hinterlegten Werte ein und nennt Unsicherheiten. Sie erfindet keine Vergleichspreise.</span></div>';
+      kiEinordnungBox();
   };
 
   /* Einordnung der Abweichungen (Nutzertest W9T4, Punkt 8b) – feste Regeln, keine KI, keine Rechtsberatung */
@@ -758,9 +759,9 @@
       '<div class="karte"><h3>Zusammenfassung für die Bank <span class="badge ki">KI-Vorschlag</span></h3>' +
       '<label class="checkzeile"><input type="checkbox" data-aktion="ki-text-an"' + (ki.an ? " checked" : "") + "><span>KI-Text in die Präsentation aufnehmen</span></label>" +
       '<div class="feld"><label for="ki-text">Text (bearbeitbar)</label><textarea id="ki-text" data-bereich="kitext">' + esc(ki.text) + "</textarea>" +
-      '<div class="hilfe">Erscheint im PDF nur, wenn du ihn geprüft hast, mit dem Hinweis „KI-generiert, vom Nutzer geprüft“. Die Zahlen im Text prüft die App nicht – vergleiche sie mit der Vorschau.</div></div>' +
+      '<div class="hilfe">Erscheint im PDF nur, wenn du ihn geprüft hast – mit dem Vermerk „KI-Textvorschlag (Google Gemini), vom Nutzer geprüft und übernommen“. Die App gleicht die Zahlen im Text mit den berechneten Werten ab.</div></div>' + (ki.ki ? fremdeZahlenHinweis(ki.fremdeZahlen) : "") +
       '<label class="checkzeile"><input type="checkbox" data-aktion="ki-text-geprueft"' + (ki.geprueft ? " checked" : "") + "><span>Ich habe den Text geprüft</span></label>" +
-      '<button class="btn" data-aktion="ki-text-vorschlag">Vorschlag erzeugen <span class="badge demo">Demo</span></button></div>';
+      '<button class="btn" data-aktion="ki-text-vorschlag"' + (kiTextLaeuft.zusammenfassung ? " disabled" : "") + ">" + (kiTextLaeuft.zusammenfassung ? "Gemini schreibt … (meist 5–15 s)" : IFP.KONFIG.makeWebhook ? (ki.text ? "Neuen Vorschlag erzeugen" : "Vorschlag erzeugen") + ' <span class="badge ki">Gemini</span>' : 'Vorschlag erzeugen <span class="badge demo">Demo</span>') + "</button>" + '<p class="klein zweit">Gesendet werden nur Objekt-, Finanzierungs- und Marktdaten – nie Eigenkapital, Einkommen, Haushalt oder Alter.</p></div>';
     var rechts = '<h3 class="gruppen-titel" style="margin-top:0">Vorschau Seite 1</h3>' + vorschauSeite1(erg, entwurf);
     return eigeneHinweis() + '<div class="mit-panel drei"><section>' + links + '</section><aside class="panel immer">' + rechts + '</aside><div class="aktionen"><div class="btn-reihe"><button class="btn primaer" data-aktion="pdf">' + (entwurf ? "Entwurf als PDF erstellen" : "PDF erstellen") + '</button><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button></div></div></div>';
   };
@@ -946,7 +947,7 @@
       f.wert = w; f.zustand = "wert"; f.zusatz = q.zusatz || null;
       if (q.zitat) {
         var tr = IFP.fundstelleSuchen(q.zitat, seiten);
-        f.fundstelle = { seite: tr.seite || q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat) }; f.fundstelleGeprueft = tr.gefunden;
+        f.fundstelle = { seite: tr.seite || q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat), verteilt: !!tr.verteilt }; f.fundstelleGeprueft = tr.gefunden;
         if (!tr.gefunden) { f.unsicher = true; f.grund = "Die angegebene Fundstelle steht nicht im Exposé-Text."; f.kandidaten = [{ wert: w, seite: q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat) }]; }
       } else if (quelle === "ki") { f.unsicher = true; f.grund = "Die KI hat keine Fundstelle genannt – bitte im Exposé nachsehen."; f.kandidaten = [{ wert: w, seite: q.seite || null, ort: q.ort || "", zitat: "" }]; }
     });
@@ -967,6 +968,89 @@
   /* Echte KI: App → Make-Webhook → Gemini (Schnittstelle siehe Doku 32/34). Gesendet wird NUR der Exposé-Text. */
   var kiLaeuft = false;
   function kiFehler(code, text) { var e = new Error(text); e.code = code; return e; }
+  /* Gemeinsamer Versand an den Make-Webhook (alle drei Wege). Liefert das geprüfte Antwortobjekt j. */
+  function kiSenden(aufgabe, daten, maxZeichen) {
+    var K = IFP.KONFIG;
+    if (!K.makeWebhook) return Promise.reject(kiFehler("AUS", "Die Live-KI ist in dieser Version nicht eingerichtet."));
+    var body = JSON.stringify({ v: "1", aufgabe: aufgabe, token: K.makeToken, appVersion: IFP.VERSION.split(" ")[0], daten: daten });
+    if (maxZeichen && body.length > maxZeichen) return Promise.reject(kiFehler("ZU_GROSS", "Die Anfrage ist zu groß."));
+    var ctrl = window.AbortController ? new AbortController() : null, timer = ctrl ? setTimeout(function () { ctrl.abort(); }, K.kiZeitlimitMs || 45000) : null;
+    return fetch(K.makeWebhook, { method: "POST", headers: { "Content-Type": "text/plain" }, signal: ctrl ? ctrl.signal : undefined, body: body })
+      .catch(function (e) { throw kiFehler(e && e.name === "AbortError" ? "ZEIT" : "NETZ", e && e.name === "AbortError" ? "Die KI hat nicht rechtzeitig geantwortet (über " + Math.round((K.kiZeitlimitMs || 45000) / 1000) + " Sekunden)." : "Keine Verbindung zum KI-Dienst. Bist du online?"); })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        return r.text().then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) { throw kiFehler("FORMAT", "Die Antwort der KI war nicht lesbar (HTTP " + r.status + ")."); }
+          if (!r.ok || !j || j.ok !== true) throw kiFehler((j && j.fehler && j.fehler.code) || "HTTP" + r.status, (j && j.fehler && j.fehler.text) || "Der KI-Dienst hat die Anfrage abgelehnt (HTTP " + r.status + ").");
+          if (!j.ergebnis || typeof j.ergebnis !== "object") throw kiFehler("FORMAT", "Die Antwort der KI enthält kein Ergebnis.");
+          return j;
+        });
+      });
+  }
+
+  /* Daten für Einordnung und Bank-Text: NUR Objekt-, Finanzierungs- und Marktdaten als angezeigte Texte.
+     Bewusst NICHT: Eigenkapital, Einkommen, Haushalt, Alter, Profil, Rente (Kennzahlen HUE, RS_RENTE, EK_KNK entfallen). */
+  var KI_OHNE = { HUE: 1, RS_RENTE: 1, EK_KNK: 1 };
+  var AMPELWORT = { gruen: "gut", gelb: "mittel", rot: "kritisch", unvollstaendig: "unvollstaendig", nichtbewertet: "nichtbewertet" };
+  function ohneHtml(s) { return String(s === null || s === undefined ? "" : s).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); }
+  IFP.kiKontext = function () {
+    var o = Z.objekt, erg = IFP.ergebnis(), w = erg.werte, x = IFP.eingaben().e, f = o.felder, ref = IFP.REFERENZEN[o.ort];
+    var fw = function (id) { var d = IFP.FELDER.filter(function (q) { return q.id === id; })[0]; return d && f[id] && f[id].zustand !== "leer" ? ohneHtml(feldWertText(d, f[id])) + (f[id].zustand === "annahme" ? " (Annahme)" : "") : "fehlt"; };
+    var m = function (r) { return r ? { wert: euro(r.wert) + "/m²", beschreibung: r.text, quelle: r.quelle, stand: r.stand } : null; };
+    return {
+      objekt: { ort: (o.ort || "") + (o.bundesland ? ", " + o.bundesland : ""), kaufpreis: fw("KP"), wohnflaeche: fw("WFL"), zimmer: fw("ZI"), baujahr: fw("BJ"), kaltmiete: fw("KM"), hausgeld: fw("HG"), hausgeld_nicht_umlagefaehig: fw("HG_nu"), vermietung: fw("VERMIETET"), energie: fw("ENERGIE") },
+      finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
+      kennzahlen: IFP.ui.kennzahlen(erg).filter(function (k) { return !KI_OHNE[k.id]; }).map(function (k) { return { titel: k.titel, wert: ohneHtml(k.wert), zusatz: ohneHtml(k.unter), ampel: k.ampel ? (AMPELWORT[k.ampel.status] || k.ampel.status) : "ohne Ampel" }; }),
+      gesamturteil: AMPELWORT[erg.gesamt.status] || erg.gesamt.status,
+      markt: ref ? { kaufpreis_m2_referenz: m(ref.kaufpreisM2), miete_m2_referenz: m(ref.mieteM2) } : "keine Referenzwerte hinterlegt",
+      eigeneAnnahmen: IFP.eigeneEinstellungen().map(function (e) { return e.text; }),
+      offenePunkte: offenePunkte().map(function (p) { return p.text; }),
+      hinweiseAusExpose: (o.warnungen || []).map(function (h) { return h.titel; })
+    };
+  };
+  /* M7: Zahlen im KI-Text mit den gesendeten Daten abgleichen (Zahlen, die nicht in den Daten stehen = Warnung) */
+  function zahlenAus(s) { return (String(s).match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) || []).map(function (t) { return { roh: t, n: parseFloat(t.replace(/\./g, "").replace(",", ".")) }; }); }
+  IFP.kiZahlenPruefen = function (text, daten) {
+    var bekannt = {}; zahlenAus(JSON.stringify(daten)).forEach(function (z) { bekannt[z.n] = 1; });
+    var fremd = []; zahlenAus(text).forEach(function (z) { if (!bekannt[z.n] && fremd.indexOf(z.roh) < 0) fremd.push(z.roh); });
+    return fremd;
+  };
+  function kiTextHolen(aufgabe) {
+    var daten = IFP.kiKontext(), json = JSON.stringify(daten);
+    return kiSenden(aufgabe, { json: json }, 20000).then(function (j) {
+      var t = j.ergebnis && typeof j.ergebnis.text === "string" ? j.ergebnis.text.trim() : "";
+      if (!t) throw kiFehler("FORMAT", "Die Antwort der KI enthält keinen Text.");
+      return { text: t, punkte: Array.isArray(j.ergebnis.punkte) ? j.ergebnis.punkte.slice(0, 4).map(String) : [], modell: j.modell || "", fremdeZahlen: IFP.kiZahlenPruefen(t + " " + (j.ergebnis.punkte || []).join(" "), daten), stand: json, zeit: new Date().toISOString() };
+    });
+  }
+  function kiZustimmungDann(weiter) {
+    if (Z.einstellungen.kiEinwilligung === true) { weiter(); return; }
+    dialog("KI-Text erzeugen – deine Zustimmung", "<p>Dafür sendet die App <b>Objekt-, Finanzierungs- und Marktdaten</b> (z. B. Kaufpreis, Miete, Zins, Rate, Kennzahlen mit Ampel) an <b>Make</b> und <b>Google Gemini</b> (bezahlter Tarif, kein Training). <b>Nie</b> gesendet werden Eigenkapital, Einkommen, Haushalt, Alter, Profil oder Fotos.</p><p class=\"klein\">Speicherdauer: Make 7 Tage, Google begrenzte Zeit zur Missbrauchserkennung. Widerruf unter „Meine Daten“. Nur für Volljährige.</p>",
+      [{ text: "Zustimmen und erzeugen", primaer: true, aktion: function () { Z.einstellungen.kiEinwilligung = true; speichern(); weiter(); } }, { text: "Abbrechen" }]);
+  }
+  var kiTextLaeuft = {};
+  function kiTextStarten(aufgabe, fertig) {
+    if (kiTextLaeuft[aufgabe]) return;
+    if (!IFP.KONFIG.makeWebhook) { toast("Die Live-KI ist in dieser Version nicht eingerichtet."); return; }
+    kiZustimmungDann(function () {
+      kiTextLaeuft[aufgabe] = true; render();
+      kiTextHolen(aufgabe).then(function (r) { kiTextLaeuft[aufgabe] = false; fertig(r); speichern(); render(); toast(r.fremdeZahlen.length ? "Fertig – bitte die markierten Zahlen prüfen." : "Fertig – bitte prüfen."); })
+        .catch(function (e) { kiTextLaeuft[aufgabe] = false; render(); dialog("KI-Text nicht erzeugt", "<p>" + esc(e.message || "Unbekannter Fehler.") + "</p>" + (e.code ? '<p class="klein zweit">Fehlercode: ' + esc(e.code) + "</p>" : ""), [{ text: "OK", primaer: true }]); });
+    });
+  }
+  function fremdeZahlenHinweis(l) { return l && l.length ? '<div class="hinweis warnung klein" role="alert"><b>Bitte prüfen:</b> Diese Zahlen stehen nicht in den berechneten Werten: ' + l.map(esc).join(", ") + ". Die KI könnte sie sich ausgedacht oder umgerechnet haben.</div>" : ""; }
+  function kiEinordnungBox() {
+    var o = Z.objekt, e = o.kiTexte && o.kiTexte.einordnung, laeuft = kiTextLaeuft.einordnung;
+    var veraltet = e && e.stand && e.stand !== JSON.stringify(IFP.kiKontext());
+    var knopf = '<button class="btn" data-aktion="ki-einordnung"' + (laeuft ? " disabled" : "") + ">" + (laeuft ? "Gemini schreibt … (meist 5–15 s)" : e ? "Neu erzeugen" : "KI-Einordnung erzeugen") + "</button>";
+    if (!IFP.KONFIG.makeWebhook) return '<div class="hinweis ki"><b>KI-Einordnung</b> <span class="badge demo">nicht eingerichtet</span></div>';
+    return '<div class="karte ki-box"><h3>KI-Einordnung <span class="badge ki">KI-generiert · Google Gemini</span></h3>' +
+      (e ? (veraltet ? '<div class="hinweis klein"><b>Veraltet:</b> Seit dieser Einordnung haben sich Werte geändert. Bitte neu erzeugen.</div>' : "") +
+        "<p>" + esc(e.text) + "</p>" + (e.punkte && e.punkte.length ? '<p class="klein"><b>Als Nächstes klären:</b></p><ul class="klein">' + e.punkte.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>" : "") +
+        fremdeZahlenHinweis(e.fremdeZahlen) + '<p class="klein zweit">Die KI erklärt nur die Werte, die die App berechnet hat. Keine Finanzberatung. Erzeugt ' + new Date(e.zeit).toLocaleString("de-DE") + ".</p>"
+        : '<p class="klein">Lass dir die Kennzahlen, Ampeln und den Marktvergleich in Klartext erklären. Gesendet werden nur Objekt-, Finanzierungs- und Marktdaten – nie Eigenkapital, Einkommen, Haushalt oder Alter.</p>') +
+      '<div class="btn-reihe">' + knopf + "</div></div>";
+  }
   IFP.kiAuslesen = function (seiten) {
     var K = IFP.KONFIG;
     if (!K.makeWebhook) return Promise.reject(kiFehler("AUS", "Die Live-KI ist in dieser Version nicht eingerichtet."));
@@ -1129,9 +1213,13 @@
         IFP.objekte.pruefen().then(function (sch) { if (pe) pe.innerHTML = "<ul>" + sch.map(function (x) { return "<li>" + (x.ok ? '<span class="ampel gruen">✓</span> ' : '<span class="ampel rot">✕</span> ') + esc(x.text) + "</li>"; }).join("") + "</ul>"; });
         break; }
       case "ki-text-vorschlag": {
-        var w = IFP.ergebnis().werte, kt = o.kiTexte.zusammenfassung || {};
-        kt.text = "[Demo-Vorschlag – keine echte KI] Vermietete 2-Zimmer-Altbauwohnung in " + (o.ort || "–") + ", " + zahl(IFP.eingaben().e.WFL, 1) + " m². Kaufpreis " + euro(IFP.eingaben().e.KP, 0) + ", Darlehen " + euro(w.D, 0) + ", Rate " + euro(w.R) + " pro Monat. Offene Punkte siehe Unterlagen-Checkliste.";
-        kt.an = true; kt.geprueft = false; o.kiTexte.zusammenfassung = kt; speichern(); render(); break; }
+        if (!IFP.KONFIG.makeWebhook) {
+          var w = IFP.ergebnis().werte, kt0 = o.kiTexte.zusammenfassung || {};
+          kt0.text = "[Demo-Vorschlag – keine echte KI] Vermietete Wohnung in " + (o.ort || "–") + ", " + zahl(IFP.eingaben().e.WFL, 1) + " m². Kaufpreis " + euro(IFP.eingaben().e.KP, 0) + ", Darlehen " + euro(w.D, 0) + ", Rate " + euro(w.R) + " pro Monat. Offene Punkte siehe Unterlagen-Checkliste.";
+          kt0.an = true; kt0.geprueft = false; kt0.ki = false; o.kiTexte.zusammenfassung = kt0; speichern(); render(); break; }
+        kiTextStarten("zusammenfassung", function (r) { var kt = Z.objekt.kiTexte.zusammenfassung || {}; kt.text = r.text; kt.an = true; kt.geprueft = false; kt.ki = true; kt.modell = r.modell; kt.fremdeZahlen = r.fremdeZahlen; kt.zeit = r.zeit; Z.objekt.kiTexte.zusammenfassung = kt; });
+        break; }
+      case "ki-einordnung": kiTextStarten("einordnung", function (r) { Z.objekt.kiTexte.einordnung = r; }); break;
       case "pdf":
         el.setAttribute("aria-busy", "true"); var altText = el.textContent; el.textContent = "PDF wird erstellt …";
         IFP.pdf.erstellen().then(function (info) {
@@ -1177,7 +1265,7 @@
     if (b === "exptext") { IFP.sitzung.exposeSeiten = el.value.split(/\n?\[Seite \d+\]\n/).filter(function (x) { return x.trim(); }); return; }
     var n = zahlAus(el.value), id = el.dataset.feld, prozent = el.dataset.einheit === "%";
     if (b === "profil") { Z.lokal.profil[id] = el.value; speichern(); return; }
-    if (b === "kitext") { var k2 = o.kiTexte.zusammenfassung || {}; k2.text = el.value; k2.geprueft = false; o.kiTexte.zusammenfassung = k2; speichern(); render(); return; }
+    if (b === "kitext") { var k2 = o.kiTexte.zusammenfassung || {}; k2.text = el.value; k2.geprueft = false; if (k2.ki) k2.fremdeZahlen = IFP.kiZahlenPruefen(el.value, IFP.kiKontext()); o.kiTexte.zusammenfassung = k2; speichern(); setTimeout(render, 0); /* nach dem Verlassen des Feldes neu zeichnen (verhindert Fehler beim Blur) */ return; }
     if (b === "refq") { o.refEigen = o.refEigen || {}; o.refEigen.quelle = el.value; speichern(); return; }
     if (IFP.istZahl(n) === false && n !== null) { toast("Bitte eine gültige Zahl eingeben."); return; }
     var wert = n === null ? null : (prozent ? n / 100 : n);
