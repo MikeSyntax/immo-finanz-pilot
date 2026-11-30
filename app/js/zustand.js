@@ -39,8 +39,21 @@
   IFP.zustand = {
     einstellungen: lesen(K_EINST, { theme: "hell", onboardingGesehen: false, kiEinwilligung: null, annahmen: {}, schwellen: {}, demoModus: true }),
     objekt: lesen(K_ENTWURF, null) || neuesObjekt(),
-    lokal: lesen(K_LOKAL, { haushalt: { NE: null, BR: null, WK: null, ERW: null, KINDER: null }, alter: { ALT: null, RENT: null }, profil: { aktiv: false, name: "", objekte: "", mieteinnahmen: "", bank: "", notiz: "" } })
+    lokal: lesen(K_LOKAL, { haushalt: { NE: null, MB: null, BR: null, WK: null, ERW: null, KINDER: null }, alter: { ALT: null, RENT: null }, profil: { aktiv: false, name: "", objekte: "", mieteinnahmen: "", bank: "", notiz: "" } })
   };
+
+  /* 0.9.2 (PDF-Prüfung 36): Mieteinnahmen aus Bestand gehören in die Haushaltsrechnung (Feld MB, €/Monat kalt).
+     Einmalige Übernahme aus dem früheren Profilfeld „Mieteinnahmen pro Jahr“ (÷ 12), danach nur noch eine Quelle. */
+  (function () {
+    var l = IFP.zustand.lokal, h = l.haushalt, p = l.profil || {};
+    if (h.MB === undefined) h.MB = null;
+    if (p.mieteinnahmen && h.MB === null) {
+      var s = String(p.mieteinnahmen).replace(/[^\d,.]/g, "");
+      if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); else s = s.replace(/\./g, "");
+      var n = parseFloat(s); if (isFinite(n) && n > 0) h.MB = Math.round(n / 12 * 100) / 100;
+    }
+    if (p.mieteinnahmen !== undefined) p.mieteinnahmen = "";
+  })();
 
   IFP.sichern = function () {
     var z = IFP.zustand; z.objekt.geaendert = new Date().toISOString();
@@ -59,7 +72,7 @@
     var e = {
       KP: wert("KP"), WFL: wert("WFL"), KM: wert("KM"), HG_nu: wert("HG_nu"), MAK: wert("MAK"), GrESt: grest,
       REN: fin.REN, EK: fin.EK, i: fin.i, t: fin.t, ZB: fin.ZB, AUS: o.ausstattung,
-      NE: h.NE, BR: h.BR, WK: h.WK, ERW: h.ERW, KINDER: h.KINDER, ALT: al.ALT, RENT: al.RENT,
+      NE: h.NE, MB: h.MB, BR: h.BR, WK: h.WK, ERW: h.ERW, KINDER: h.KINDER, ALT: al.ALT, RENT: al.RENT,
       RP_m2: o.refEigen && IFP.istZahl(o.refEigen.kp) ? o.refEigen.kp : (ref ? ref.kaufpreisM2.wert : null),
       RM_m2: o.refEigen && IFP.istZahl(o.refEigen.miete) ? o.refEigen.miete : (ref ? ref.mieteM2.wert : null)
     };

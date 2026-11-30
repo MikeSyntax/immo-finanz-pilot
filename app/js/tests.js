@@ -40,6 +40,11 @@
   fall("Sonderfall Tilgung 0 %", { KP: 100000, WFL: 50, KM: 600, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 10000, i: 0.03, t: 0, ZB: 10 }, [],
     { D: [97000, "€"], R: [242.50, "€"], RS_10: [97000, "€"] });
 
+  // 0.9.2 (PDF-Prüfung 36): Mieteinnahmen aus Bestand (MB) fließen mit der Anrechnung (70 %) in den Haushaltsüberschuss
+  var T1H = Object.assign({}, T1, { NE: 4000, BR: 0, WK: 800, ERW: 1, KINDER: 0 });
+  fall("Haushalt ohne Bestandsmieten (0.9.2)", T1H, [], { HUE: [1572.28, "€"] });
+  fall("Haushalt mit Bestandsmieten 500 €/Monat (0.9.2)", Object.assign({}, T1H, { MB: 500 }), [], { HUE: [1922.28, "€"] });
+
   function ausfuehren() {
     var erg = [];
     faelle.forEach(function (f) {

@@ -142,7 +142,8 @@
     if (istZahl(e.ERW) && e.ERW >= 1) lhp = a.LHP1 + (e.ERW - 1) * a.LHP2 + (istZahl(e.KINDER) ? e.KINDER : 0) * a.LHPK;
     W.LHP = lhp;
     if (istZahl(e.NE) && istZahl(e.BR) && istZahl(e.WK) && lhp !== null && istZahl(e.KM) && istZahl(e.HG_nu) && istZahl(W.R)) {
-      W.HUE = e.NE + e.KM * a.MA - lhp - e.BR - e.WK - e.HG_nu - W.R;
+      W.MB = istZahl(e.MB) ? e.MB : 0;
+      W.HUE = e.NE + (e.KM + W.MB) * a.MA - lhp - e.BR - e.WK - e.HG_nu - W.R;
       if (istZahl(W.R_neu)) W.HUE_Stress = W.HUE + W.R - W.R_neu;
     }
 

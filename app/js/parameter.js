@@ -3,8 +3,8 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.1 (Referenzwerte Karlsruhe)";
-IFP.SPEZ = "03 v0.6";
+IFP.VERSION = "0.9.2 (Bank-PDF überarbeitet)";
+IFP.SPEZ = "03 v0.7";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
 IFP.ANNAHMEN_STANDARD = {

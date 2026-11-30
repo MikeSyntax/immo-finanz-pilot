@@ -49,9 +49,10 @@
       me.y += 7; me.schrift(18, true); me.farbe(FARBE.text); doc.text(t(titel), R, me.y);
       me.y += 3; doc.setDrawColor(FARBE.gold[0], FARBE.gold[1], FARBE.gold[2]); doc.setLineWidth(0.8); doc.line(R, me.y, R + 30, me.y); me.y += 8;
     };
-    me.h2 = function (s) { me.platz(14); me.y += 2; me.schrift(12, true); me.farbe(FARBE.text); doc.text(t(s), R, me.y); me.y += 6; };
+    me.h2 = function (s, folgt) { me.platz(14 + (folgt || 0)); me.y += 2; me.schrift(12, true); me.farbe(FARBE.text); doc.text(t(s), R, me.y); me.y += 6; };
     me.absatz = function (s, opt) {
       opt = opt || {}; me.schrift(opt.gr || 10, opt.fett, opt.art); me.farbe(opt.farbe || FARBE.text);
+      if (opt.art === "courier") s = String(s).replace(/\s?€/g, " EUR");
       var zeilen = doc.splitTextToSize(t(s), opt.breite || me.innen), zh = (opt.gr || 10) * 0.45;
       zeilen.forEach(function (z) { me.platz(zh + 1); doc.text(z, (opt.x || R), me.y); me.y += zh; });
       me.y += opt.abstand === undefined ? 2.5 : opt.abstand;
@@ -120,9 +121,13 @@
       var pflicht = function (k) { var d = IFP.SCHWELLEN_STANDARD[k.id]; return d && d.art === "pflicht"; };
       var titel = o.adresse || o.ort || "Objekt ohne Namen", heute = new Date().toLocaleDateString("de-DE");
       var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
-      var kiT = o.kiTexte && o.kiTexte.zusammenfassung, mitKI = !!(kiT && kiT.an && kiT.geprueft && kiT.text);
+      var kiT = o.kiTexte && o.kiTexte.zusammenfassung, mitKI = !!(kiT && kiT.an && kiT.geprueft && kiT.text && kiT.ki !== false);
+      /* P1 (PDF-Prüfung 36): auch die KI-Hinweise aus dem Exposé (Erklärtexte von Gemini) zählen als KI-Textanteil */
+      var warn = o.warnungen || [], kiWarn = warn.length > 0 && o.quelle === "ki", kiTeile = [];
+      if (mitKI) kiTeile.push("Zusammenfassung (vom Nutzer geprüft und übernommen)");
+      if (kiWarn) kiTeile.push("Erklärungen zu den Hinweisen aus dem Exposé (Kapitel 2)");
       doc.setProperties({ title: "Objekt-Präsentation – " + titel, subject: "Objekt-Präsentation für die Bank", creator: "Immo Finanz Pilot " + IFP.VERSION,
-        keywords: mitKI ? "KI-generierter Textanteil: Zusammenfassung (Google Gemini), vom Nutzer geprüft und übernommen; Zahlen von der App berechnet" : "ohne KI-generierte Textanteile; Zahlen von der App berechnet" });
+        keywords: kiTeile.length ? "KI-generierte Textanteile (Google Gemini): " + kiTeile.join("; ") + "; Zahlen von der App berechnet" : "ohne KI-generierte Textanteile; Zahlen von der App berechnet" });
       var S = Seite(doc), R = S.R, nr = 0;
 
       /* ----- Deckblatt + Kapitel 1 Kurzfassung (Seite 1) ----- */
@@ -133,7 +138,7 @@
       S.y = 38; S.schrift(9, true); S.farbe(FARBE.goldText); doc.text(t("OBJEKT-PRÄSENTATION FÜR DIE BANK · KAPITEL 1: KURZFASSUNG AUF EINEN BLICK"), R, S.y);
       S.y += 9; S.schrift(20, true); S.farbe(FARBE.text);
       doc.splitTextToSize(t(titel), S.innen).forEach(function (z) { doc.text(z, R, S.y); S.y += 8; });
-      var eck = [IFP.istZahl(x.WFL) ? zahl(x.WFL, 1) + " m² Wohnfläche" : "", o.felder.BJ && o.felder.BJ.wert ? "Baujahr " + o.felder.BJ.wert : "", o.bundesland || "", o.felder.VERMIETET && o.felder.VERMIETET.wert ? o.felder.VERMIETET.wert : ""].filter(Boolean).join(" · ");
+      var eck = [IFP.istZahl(x.WFL) ? U.flaeche(x.WFL) + " m² Wohnfläche" : "", o.felder.BJ && o.felder.BJ.wert ? "Baujahr " + o.felder.BJ.wert : "", o.bundesland || "", o.felder.VERMIETET && o.felder.VERMIETET.wert ? o.felder.VERMIETET.wert : ""].filter(Boolean).join(" · ");
       S.absatz(eck, { farbe: FARBE.grau, abstand: 4 });
       var boxen = [["Kaufpreis", euro(x.KP, 0)], ["Darlehen", euro(w.D, 0)], ["Rate pro Monat", euro(w.R)], ["Cashflow pro Monat", euro(w.CF)]], bb = (S.innen - 9) / 4;
       boxen.forEach(function (b, i) {
@@ -165,7 +170,8 @@
       if (erg.gesamt.status === "unvollstaendig") S.absatz("Kein Gesamturteil, solange Pflichtprüfungen offen sind: " + erg.gesamt.offen.join(", ") + "." + (erg.gesamt.tendenz ? " Tendenz mit Annahme: " + { gruen: "gut", gelb: "prüfen", rot: "kritisch" }[erg.gesamt.tendenz] + "." : ""), { gr: 9, farbe: FARBE.grau });
       S.y += 2;
       S.tabelle([{ b: 62 }, { b: 30, rechts: true }, { b: 32 }, { b: S.innen - 124 }],
-        ks.filter(pflicht).map(function (k) { var q = k.ampel; return [k.titel, k.wert, { ampel: q ? q.status : "unvollstaendig" }, { grau: true, text: q && q.status === "unvollstaendig" ? U.ampelZusatz(q) : (k.ampelVor ? "Ampel: " : "") + k.unter }]; }),
+        /* P4 (PDF-Prüfung 36): alle Pflichtprüfungen + alle weiteren bewerteten Prüfungen – passt zur Zählung darüber */
+        ks.filter(pflicht).concat(ks.filter(function (k) { return !pflicht(k) && !k.ohneAmpel && k.ampel && ["rot", "gelb", "gruen"].indexOf(k.ampel.status) >= 0; })).map(function (k) { var q = k.ampel; return [k.titel, k.wert, { ampel: q ? q.status : "unvollstaendig" }, { grau: true, text: q && q.status === "unvollstaendig" ? U.ampelZusatz(q) : (k.ampelVor ? "Ampel: " : "") + k.unter }]; }),
         { kopf: ["Prüfung der Bank", "Wert", "Ampel", "Hinweis"] });
       if (op.length) S.kasten("Entwurf – " + op.length + (op.length === 1 ? " offener Punkt" : " offene Punkte"), op.map(function (p) { return p.text; }).join(" · ") + ". Die betroffenen Werte sind in dieser Präsentation als Annahme oder fehlend gekennzeichnet.", "warnung");
       else S.kasten("Alle Pflichtangaben belegt", "Alle Werte wurden vom Nutzer geprüft und bestätigt.", "ok");
@@ -183,14 +189,24 @@
 
       /* ----- Kapitel 2 Objekt-Steckbrief ----- */
       S.kapitel(++nr, "Objekt-Steckbrief");
-      var herkunft = function (f) {
+      var herkunft = function (f, d) {
         if (f.zustand === "annahme") return "Annahme";
         if (f.zustand === "leer") return "fehlt";
         if (f.zustand === "null") return "0 bestätigt";
-        return { bestaetigt: "aus Exposé, bestätigt", korrigiert: "korrigiert", manuell: "selbst eingegeben", ki: "aus Exposé" }[f.herkunft] || "bestätigt";
+        if (f.herkunft === "korrigiert") {
+          /* P10 (PDF-Prüfung 36): sagen, was korrigiert wurde – Exposé-Wert(e) aus der KI-Antwort bzw. den gefundenen Stellen */
+          var ex = [];
+          if (IFP.istZahl(f.exposeWert)) ex.push(f.exposeWert);
+          (f.kandidaten || []).forEach(function (k) { if (IFP.istZahl(k.wert) && ex.indexOf(k.wert) < 0) ex.push(k.wert); });
+          var fmt = function (v) { return U.feldWertText(d, { wert: v, zustand: "wert" }); };
+          if (!ex.length) return "vom Nutzer korrigiert";
+          if (ex.indexOf(f.wert) >= 0) return ex.length > 1 ? "vom Nutzer geklärt – Exposé nennt " + ex.map(fmt).join(" und ") : "vom Nutzer eingegeben, entspricht Exposé";
+          return "vom Nutzer korrigiert – Exposé: " + ex.map(fmt).join(" / ");
+        }
+        return { bestaetigt: "aus Exposé, bestätigt", manuell: "selbst eingegeben", ki: "aus Exposé" }[f.herkunft] || "bestätigt";
       };
       S.tabelle([{ b: 62 }, { b: 62 }, { b: S.innen - 124 }],
-        IFP.FELDER.map(function (d) { var f = o.felder[d.id]; return [d.label, U.feldWertText(d, f), d.id === "ORT" ? (o.ort ? "bestätigt" : "fehlt") : herkunft(f)]; }),
+        IFP.FELDER.map(function (d) { var f = o.felder[d.id]; return [d.label, U.feldWertText(d, f), d.id === "ORT" ? (o.ort ? "bestätigt" : "fehlt") : herkunft(f, d)]; }),
         { kopf: ["Angabe", "Wert", "Herkunft"] });
       var fund = IFP.FELDER.filter(function (d) { var f = o.felder[d.id]; return f.fundstelle && f.fundstelle.zitat; });
       if (fund.length) {
@@ -198,9 +214,10 @@
         fund.forEach(function (d) { var f = o.felder[d.id]; S.absatz(d.label + " – Seite " + f.fundstelle.seite + ": „" + f.fundstelle.zitat + "“", { gr: 9, abstand: 1.2 }); });
         S.y += 2;
       }
-      if (o.warnungen && o.warnungen.length) {
-        S.h2("Hinweise, die die Bank anders bewerten könnte");
-        o.warnungen.forEach(function (wa) { S.kasten(wa.titel, "„" + wa.zitat + "“ – " + wa.erklaerung, "warnung"); });
+      if (warn.length) {
+        S.h2("Hinweise, die die Bank anders bewerten könnte", 40);
+        S.absatz(o.quelle === "ki" ? "KI-Hinweise: von der KI (Google Gemini) im Exposé gefunden. Das Zitat steht wörtlich im Exposé; die Erklärung danach ist ein KI-Textvorschlag und keine Prüfung durch einen Sachverständigen." : o.quelle === "demo" ? "Demo-Hinweise aus dem fiktiven Beispiel-Exposé (keine echte KI)." : "Hinweise aus dem Exposé.", { gr: 8.5, farbe: FARBE.grau, abstand: 3 });
+        warn.forEach(function (wa) { S.kasten((o.quelle === "ki" ? "KI-Hinweis: " : "") + wa.titel, "Exposé: „" + wa.zitat + "“ – " + (o.quelle === "ki" ? "KI-Erklärung: " : "") + wa.erklaerung, "warnung"); });
       }
 
       /* ----- Kapitel 3 Kapitalbedarf und Finanzierung ----- */
@@ -309,7 +326,9 @@
       var pr = Z.lokal.profil;
       if (pr && pr.aktiv) {
         S.kapitel(++nr, "Investor-Kurzprofil");
-        S.tabelle([{ b: 55 }, { b: S.innen - 55 }], [["Name", pr.name || "–"], ["Bestehende Objekte", pr.objekte || "–"], ["Mieteinnahmen gesamt", pr.mieteinnahmen || "–"], ["Hausbank", pr.bank || "–"], ["Notiz", pr.notiz || "–"]]);
+        S.tabelle([{ b: 55 }, { b: S.innen - 55 }], [["Name", pr.name || "–"], ["Bestehende Objekte", pr.objekte || "–"],
+          ["Mieteinnahmen Bestand (kalt)", IFP.istZahl(x.MB) && x.MB > 0 ? euro(x.MB * 12, 0) + " pro Jahr (" + euro(x.MB, 0) + " pro Monat, in der Haushaltsrechnung mit " + proz(a.MA, 0) + " angerechnet)" : "–"],
+          ["Hausbank", pr.bank || "–"], ["Notiz", pr.notiz || "–"]]);
         S.absatz("Diese Angaben wurden nur auf dem Gerät des Nutzers gespeichert und nie an eine KI oder Datenbank übertragen.", { gr: 8.5, farbe: FARBE.grau });
       }
 
@@ -336,7 +355,7 @@
         "Erstellt am " + heute + " mit Immo Finanz Pilot " + IFP.VERSION + " (Prototyp)." + (entwurf ? " Status: ENTWURF." : "")
       ], { gr: 9 });
       S.h2("Impressum");
-      S.absatz("Immo Finanz GmbH (in Gründung) · Werrabronner Straße 8 · 76229 Karlsruhe", { gr: 9 });
+      S.absatz("Mike Reichenbach · Werrabronner Straße 8 · 76229 Karlsruhe (Privatperson; Prototyp aus einer Weiterbildung, kein gewerbliches Angebot)", { gr: 9 });
 
       /* ----- Kopf, Fuß, Wasserzeichen auf allen Seiten ----- */
       var n = doc.getNumberOfPages();

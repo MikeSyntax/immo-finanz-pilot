@@ -9,6 +9,8 @@
   function minus(t) { return t.replace(/^-/, "−"); }
   function euro(x, d) { if (!IFP.istZahl(x)) return "–"; return minus(nf(d === undefined ? 2 : d).format(x)) + " €"; }
   function proz(x, d) { if (!IFP.istZahl(x)) return "–"; return minus(nf(d === undefined ? 2 : d).format(x * 100)) + " %"; }
+  /* P5 (PDF-Prüfung 36): Wohnfläche so genau zeigen, wie gerechnet wird (61,15 statt 61,2) */
+  function flaeche(x) { if (!IFP.istZahl(x)) return "–"; return zahl(x, Math.abs(x * 10 - Math.round(x * 10)) > 1e-9 ? 2 : 1); }
   function zahl(x, d) { if (!IFP.istZahl(x)) return "–"; return minus(nf(d === undefined ? 2 : d).format(x)); }
   function esc(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   IFP.format = { euro: euro, proz: proz, zahl: zahl };
@@ -185,7 +187,7 @@
     if (d.text) return esc(f.wert);
     if (d.prozent) return proz(f.wert);
     if (d.ganz) return String(f.wert) + (f.zusatz ? " · " + esc(f.zusatz) : "");
-    if (d.einheit === "m²") return zahl(f.wert, 1) + " m²";
+    if (d.einheit === "m²") return flaeche(f.wert) + " m²";
     if (d.id === "ZI") return zahl(f.wert, 1);
     return euro(f.wert, d.einheit.indexOf("€") === 0 ? 2 : 2) + (d.einheit.indexOf("Monat") > 0 ? " / Monat" : "");
   }
@@ -364,7 +366,7 @@
     var w = (o.warnungen || []).map(function (x) {
       var f = x.feld && o.felder[x.feld], d = x.feld && IFP.FELDER.filter(function (q) { return q.id === x.feld; })[0];
       var geklaert = f && f.zustand === "wert" && (!f.kandidaten || f.geklaert);
-      return '<div class="hinweis warnung"><b>Achtung: Das bewertet die Bank evtl. anders – ' + esc(x.titel) + '</b><div class="zitat">„' + esc(x.zitat) + "“</div><span class=\"klein\">" + esc(x.erklaerung) + "</span>" +
+      return '<div class="hinweis warnung"><b>Achtung: Das bewertet die Bank evtl. anders – ' + esc(x.titel) + '</b> ' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Hinweis</span>' : '<span class="badge ki">KI-Hinweis</span>') + '<div class="zitat">„' + esc(x.zitat) + "“</div><span class=\"klein\">" + esc(x.erklaerung) + (o.quelle === "demo" ? "" : " <i>(Erklärung: KI-Textvorschlag, Google Gemini)</i>") + "</span>" +
         (geklaert ? '<p class="klein" style="margin:.5rem 0 0"><b>Von dir geklärt:</b> ' + esc(d.label) + " = " + (d.id === "KP" ? euro(f.wert, 0) : feldWertText(d, f)) + ". Lass dir den Wert vor dem Bankgespräch schriftlich bestätigen.</p>" : "") + "</div>";
     }).join("");
     var kopf = '<div class="karte"><h3>Kurz zusammengefasst</h3><p class="klein" style="margin:0">' +
@@ -504,7 +506,7 @@
         formel: "Beleihungswert = Kaufpreis × (1 − Sicherheitsabschlag)\nBeleihungsauslauf = Darlehen ÷ Beleihungswert", zahlen: "Beleihungswert = " + euro(x.KP) + " × (1 − " + proz(a.SA, 0) + ") = " + euro(w.BLW) + "\nBeleihungsauslauf = " + euro(w.D) + " ÷ " + euro(w.BLW) + " = " + proz(w.LTV_Bank) + "\nZum Vergleich – Markt-LTV (Darlehen ÷ Kaufpreis): " + proz(w.LTV_Markt) },
       { id: "MIETE_REF", titel: "Miete/m²", pruefName: "Nötige Miete/m²", ampelVor: "Nötige Miete", wert: euro(w.KM_m2), wertHtml: '<small>Ist</small> ' + euro(w.KM_m2),
         unter: "nötig " + euro(w.KM_noetig_m2) + " (Ziel " + proz(a.ZR, 0) + ")" + (IFP.istZahl(x.RM_m2) ? " · Mietspiegel " + euro(x.RM_m2) : ""), begriff: "Nötige Miete/m²",
-        formel: "Nötige Miete/m² = Kaufpreis × Zielrendite ÷ 12 ÷ Wohnfläche", zahlen: "= " + euro(x.KP) + " × " + proz(a.ZR, 0) + " ÷ 12 ÷ " + zahl(x.WFL, 1) + " m²\n= " + euro(w.KM_noetig_m2) + " (ortsübliche Miete: " + euro(x.RM_m2) + ")\nMaximaler Kaufpreis bei Ist-Miete = Jahreskaltmiete ÷ Zielrendite = " + euro(w.KP_max) },
+        formel: "Nötige Miete/m² = Kaufpreis × Zielrendite ÷ 12 ÷ Wohnfläche", zahlen: "= " + euro(x.KP) + " × " + proz(a.ZR, 0) + " ÷ 12 ÷ " + flaeche(x.WFL) + " m²\n= " + euro(w.KM_noetig_m2) + "/m²" + (IFP.istZahl(x.RM_m2) && IFP.istZahl(w.KM_noetig_m2) ? "\nAbweichung zur ortsüblichen Miete = " + euro(w.KM_noetig_m2) + " ÷ " + euro(x.RM_m2) + " − 1 = " + (w.KM_noetig_m2 >= x.RM_m2 ? "+" : "") + proz(w.KM_noetig_m2 / x.RM_m2 - 1, 1) + " (Grundlage der Ampel)" + (IFP.istZahl(w.KM_m2) ? "\nIst-Miete " + euro(w.KM_m2) + "/m² liegt " + proz(Math.abs(w.KM_m2 / x.RM_m2 - 1), 1) + (w.KM_m2 >= x.RM_m2 ? " über" : " unter") + " der ortsüblichen Miete" + (w.KM_m2 > x.RM_m2 * 1.1 ? " – die Bank kann mit der niedrigeren ortsüblichen Miete rechnen" : "") : "") : "") + "\nMaximaler Kaufpreis bei Ist-Miete = Jahreskaltmiete ÷ Zielrendite = " + euro(w.KP_max) },
       { id: "KPF", titel: "Kaufpreisfaktor", wert: zahl(w.KPF), unter: "Jahreskaltmieten", begriff: "Kaufpreisfaktor",
         formel: "Kaufpreisfaktor = Kaufpreis ÷ Jahreskaltmiete", zahlen: "= " + euro(x.KP) + " ÷ " + euro(w.JKM) + "\n= " + zahl(w.KPF) },
       IFP.istZahl(w.NMR)
@@ -516,13 +518,13 @@
       { id: "EK_KNK", titel: "Eigenkapital ≥ Nebenkosten", wert: euro(x.EK, 0), unter: "Nebenkosten " + euro(w.KNK, 0), begriff: "Kaufnebenkosten",
         formel: "Prüfung: Eigenkapital ≥ Kaufnebenkosten", zahlen: euro(x.EK) + " ≥ " + euro(w.KNK) + " → " + (amp.EK_KNK && amp.EK_KNK.status === "gruen" ? "ja" : "nein") },
       { id: "HUE", titel: "Haushaltsüberschuss", wert: euro(w.HUE), unter: "freiwillig, nur lokal", begriff: "Haushaltsüberschuss",
-        formel: "Überschuss = Netto + Miete × Anrechnung − Lebenshaltung − Kredite − Wohnkosten − nicht umlagef. Hausgeld − Rate", zahlen: IFP.istZahl(w.HUE) ? "= " + euro(x.NE) + " + " + euro(x.KM) + " × " + proz(a.MA, 0) + " − " + euro(w.LHP) + " − " + euro(x.BR) + " − " + euro(x.WK) + " − " + euro(x.HG_nu) + " − " + euro(w.R) + "\n= " + euro(w.HUE) : hueGrund(x, w) },
+        formel: "Überschuss = Netto + (Miete neu + Mieten Bestand) × Anrechnung − Lebenshaltung − Kredite − Wohnkosten − nicht umlagef. Hausgeld − Rate", zahlen: IFP.istZahl(w.HUE) ? "= " + euro(x.NE) + " + (" + euro(x.KM) + " + " + euro(w.MB) + ") × " + proz(a.MA, 0) + " − " + euro(w.LHP) + " − " + euro(x.BR) + " − " + euro(x.WK) + " − " + euro(x.HG_nu) + " − " + euro(w.R) + "\n= " + euro(w.HUE) : hueGrund(x, w) },
       { id: "KP_REF", titel: "Kaufpreis/m² vs. Markt", wert: euro(w.KP_m2), unter: "Referenz " + euro(x.RP_m2), begriff: "Kaufpreis/m² vs. Markt",
         formel: "Abweichung = Kaufpreis/m² ÷ Referenz − 1", zahlen: IFP.istZahl(x.RP_m2) ? "= " + euro(w.KP_m2) + " ÷ " + euro(x.RP_m2) + " − 1 = " + proz(w.KP_m2 / x.RP_m2 - 1, 1) : "Kein Referenzwert hinterlegt." },
       { id: "LTV_MARKT", titel: "Markt-LTV", ohneAmpel: true, wert: proz(w.LTV_Markt, 1), unter: "Darlehen ÷ Kaufpreis", begriff: "Markt-LTV",
         formel: "Markt-LTV = Darlehen ÷ Kaufpreis (ohne Sicherheitsabschlag, keine Ampel)", zahlen: "= " + euro(w.D) + " ÷ " + euro(x.KP) + "\n= " + proz(w.LTV_Markt) + "\nZum Vergleich Bank-LTV (Beleihungsauslauf) = " + proz(w.LTV_Bank) },
       { id: "RS_RENTE", titel: "Restschuld bei Rente", wert: euro(w.RS_Rente, 0), unter: "freiwillig, nur lokal", begriff: "Restschuld",
-        formel: "Restschuld nach (Rentenalter − Alter) × 12 Monaten", zahlen: IFP.istZahl(w.RS_Rente) ? "= " + euro(w.RS_Rente) : "Alter und Rentenbeginn nicht angegeben (freiwillig)." }
+        formel: "Restschuld nach (Rentenalter − Alter) × 12 Monaten", zahlen: IFP.istZahl(w.RS_Rente) ? "= Restschuld nach (" + x.RENT + " − " + x.ALT + ") × 12 = " + ((x.RENT - x.ALT) * 12) + " Monaten\n= " + euro(w.RS_Rente) + (IFP.istZahl(x.ZB) && x.RENT - x.ALT > x.ZB ? "\nAnnahme: nach Ende der Zinsbindung (" + x.ZB + " Jahre) gleicher Zins und gleiche Rate" : "") : (w.RS_Rente_na ? "Rentenbeginn liegt nicht nach dem heutigen Alter." : "Alter und Rentenbeginn nicht angegeben (freiwillig).") }
     ].map(function (k) { k.ampel = amp[k.id]; return k; });
   }
   /* D3 (Selbsttest Mike, 28.11.2026): Gesamt-Übersicht – gemeinsam für Auswertung und PDF */
@@ -769,7 +771,7 @@
     return eigeneHinweis() + '<div class="mit-panel drei"><section>' + links + '</section><aside class="panel immer">' + rechts + '</aside><div class="aktionen"><div class="btn-reihe"><button class="btn primaer" data-aktion="pdf">' + (entwurf ? "Entwurf als PDF erstellen" : "PDF erstellen") + '</button><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button></div></div></div>';
   };
 
-  IFP.ui = { gesamtUebersicht: gesamtUebersicht, kennzahlen: kennzahlen, offenePunkte: offenePunkte, stellschrauben: stellschrauben, feldWertText: feldWertText, schwelleText: schwelleText, ampelZusatz: ampelZusatz, lueckenText: lueckenText, euro: euro, zahl: zahl, proz: proz };
+  IFP.ui = { gesamtUebersicht: gesamtUebersicht, kennzahlen: kennzahlen, offenePunkte: offenePunkte, stellschrauben: stellschrauben, feldWertText: feldWertText, flaeche: flaeche, schwelleText: schwelleText, ampelZusatz: ampelZusatz, lueckenText: lueckenText, euro: euro, zahl: zahl, proz: proz };
 
   function speicherOrt() { return IFP.objekte.modus === "supabase" ? "Supabase (Region EU, Frankfurt) mit pseudonymer Kennung" : "nur auf diesem Gerät"; }
   V.objekte = function () {
@@ -829,14 +831,14 @@
     var h = Z.lokal.haushalt, p = Z.lokal.profil;
     return '<div class="hinweis"><b>Nur auf diesem Gerät.</b> Diese Angaben sind freiwillig, gehen nie an die KI und werden nicht in „Meine Objekte“ gespeichert. Ohne sie bleibt die Haushaltsprüfung „nicht bewertet“.</div>' +
       '<div class="karte"><h3>Haushaltsrechnung</h3><div class="raster-2">' +
-      eingabeFeld("NE", "Haushaltsnettoeinkommen", h.NE, "€/Monat", null, null, "haus") + eingabeFeld("BR", "Bestehende Kreditraten", h.BR, "€/Monat", "0 eintragen, wenn keine.", null, "haus") +
+      eingabeFeld("NE", "Haushaltsnettoeinkommen", h.NE, "€/Monat", "Ohne Mieteinnahmen – die stehen im nächsten Feld.", null, "haus") + eingabeFeld("MB", "Mieteinnahmen aus bestehenden Objekten (kalt)", h.MB, "€/Monat", "Wird wie die neue Miete nur anteilig angerechnet (Annahme „Anrechnung der Miete“, Standard 70 %). Kreditraten dafür bei „Bestehende Kreditraten“. Leer oder 0, wenn keine.", null, "haus") + eingabeFeld("BR", "Bestehende Kreditraten", h.BR, "€/Monat", "0 eintragen, wenn keine.", null, "haus") +
       eingabeFeld("WK", "Eigene Wohnkosten (Miete/Rate)", h.WK, "€/Monat", null, null, "haus") + eingabeFeld("ERW", "Erwachsene im Haushalt", h.ERW, "Personen", null, null, "haus") +
       eingabeFeld("KINDER", "Kinder", h.KINDER, "Kinder", "Leer lassen oder 0, wenn keine Kinder.", null, "haus") + "</div></div>" +
       '<div class="karte"><h3>Alter und Rente (freiwillig)</h3><p class="klein zweit">Für die Kennzahl „Restschuld bei Rente“. Dieselben Felder findest du auch im Schritt Finanzierung – die Werte sind dort und hier gleich.</p><div class="raster-2">' +
       eingabeFeld("ALT", "Dein Alter heute", Z.lokal.alter.ALT, "Jahre", "Bleibt nur auf diesem Gerät.", null, "alter") +
       eingabeFeld("RENT", "Geplanter Rentenbeginn mit", Z.lokal.alter.RENT, "Jahren", "Für die Restschuld bei Rentenbeginn.", null, "alter") + "</div></div>" +
       '<div class="karte"><h3>Investor-Kurzprofil für die Präsentation (optional)</h3><label class="checkzeile"><input type="checkbox" data-aktion="profil-an"' + (p.aktiv ? " checked" : "") + "><span>Kurzprofil in die Präsentation aufnehmen</span></label>" +
-      ["name:Name", "objekte:Bestehende Objekte (Anzahl, Orte)", "mieteinnahmen:Mieteinnahmen pro Jahr", "bank:Hausbank seit", "notiz:Kurze Notiz"].map(function (x) { var k = x.split(":"); return '<div class="feld"><label for="pr-' + k[0] + '">' + k[1] + '</label><input id="pr-' + k[0] + '" type="text" data-bereich="profil" data-feld="' + k[0] + '" value="' + esc(p[k[0]]) + '"></div>'; }).join("") + "</div>" +
+      ["name:Name", "objekte:Bestehende Objekte (Anzahl, Orte)", "bank:Hausbank", "notiz:Kurze Notiz"].map(function (x) { var k = x.split(":"); return '<div class="feld"><label for="pr-' + k[0] + '">' + k[1] + '</label><input id="pr-' + k[0] + '" type="text" data-bereich="profil" data-feld="' + k[0] + '" value="' + esc(p[k[0]]) + '"></div>'; }).join("") + "</div>" +
       haushaltWeiter();
   };
 
@@ -947,7 +949,7 @@
       }
       var w = kiZahl(q.wert, k);
       if (w === null || q.nichtGefunden) { f.zustand = "leer"; f.hinweis = q.hinweisRechnung || null; return; }
-      f.wert = w; f.zustand = "wert"; f.zusatz = q.zusatz || null;
+      f.wert = w; f.exposeWert = w; f.zustand = "wert"; f.zusatz = q.zusatz || null;
       if (q.zitat) {
         var tr = IFP.fundstelleSuchen(q.zitat, seiten);
         f.fundstelle = { seite: tr.seite || q.seite || null, ort: q.ort || "", zitat: kurz(q.zitat), verteilt: !!tr.verteilt }; f.fundstelleGeprueft = tr.gefunden;
