@@ -148,15 +148,12 @@
       '<div class="hinweis"><b>Was mit den Daten passiert:</b><ul class="klein" style="margin:.25rem 0 0"><li><b>Make</b> (Automatisierungs-Dienst, Rechenzentrum in der EU) nimmt den Text an und gibt ihn an die KI weiter. Make speichert das Ausführungsprotokoll mit dem Text <b>7 Tage</b>, danach wird es gelöscht.</li><li><b>Google Gemini</b> im <b>bezahlten Tarif</b>: Google nutzt deine Eingaben <b>nicht zum Training</b> und verarbeitet sie als Auftragsverarbeiter. Google speichert Anfragen und Antworten für <b>begrenzte Zeit</b> zur Missbrauchserkennung; eine genaue Frist nennt Google nicht. Die Verarbeitung kann außerhalb der EU stattfinden; dafür gelten EU-Standardvertragsklauseln.</li><li>Die App selbst speichert den Exposé-Text nicht. Nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</li><li>Die KI-Funktion ist nur für <b>Volljährige</b> (ab 18 Jahren) gedacht.</li></ul></div>' +
       '<p class="klein zweit">Du kannst die App ohne Zustimmung vollständig mit manueller Eingabe nutzen. Die Zustimmung kannst du unter „Meine Daten“ widerrufen.</p>' +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="ki-ja">Zustimmen und auslesen</button><button class="btn" data-aktion="ki-nein">Ablehnen – selbst eingeben</button></div>' +
-      '<p class="klein"><a href="#transparenz">Datenfluss im Detail</a></p></div>';
+      '<p class="klein" style="margin:1.25rem 0 0"><a href="#transparenz">Datenfluss im Detail ansehen</a></p></div>';
   };
 
   var importZustand = { phase: "auswahl", fehler: null, fortschritt: 0, seitenAnzahl: 0 };
   V.import = function () {
     var sz = IFP.sitzung, iz = importZustand;
-    var tabs = '<div role="tablist" class="btn-reihe" style="margin-top:0">' +
-      '<button class="btn' + (importAnsicht === "pdf" ? " primaer" : "") + '" role="tab" aria-selected="' + (importAnsicht === "pdf") + '" data-aktion="import-ansicht" data-wert="pdf">PDF hochladen</button>' +
-      '<button class="btn' + (importAnsicht === "text" ? " primaer" : "") + '" role="tab" aria-selected="' + (importAnsicht === "text") + '" data-aktion="import-ansicht" data-wert="text">Text einfügen</button></div>';
     var schwaerzen = '<div class="hinweis warnung klein"><b>Datenschutz:</b> Entferne vor dem Auslesen Namen von Mietern oder Verkäufern, Telefonnummern, E-Mail-Adressen und Vertragsdaten. Den Text, der gesendet würde, kannst du unten bearbeiten.</div>';
     if (iz.phase === "lesen") return '<div class="karte"><h2>PDF wird auf deinem Gerät gelesen …</h2><p aria-live="polite">Seite ' + iz.fortschritt + " von " + (iz.seitenAnzahl || "?") + '</p><div class="fortschritt"><div style="width:' + (iz.seitenAnzahl ? iz.fortschritt / iz.seitenAnzahl * 100 : 10) + '%"></div></div><p class="klein zweit">Dabei wird nichts gesendet.</p></div>';
     if (iz.phase === "bereit" && sz.exposeSeiten) {
@@ -168,11 +165,16 @@
         (beispiel ? '<p class="klein zweit">Für das Beispiel-Exposé nutzt die App eine vorbereitete Demo-Antwort – ohne Senden, ohne Kosten. Jede Fundstelle wird trotzdem auf deinem Gerät gegen diesen Text geprüft.</p>' : '<p class="klein zweit">„Auslesen“ sendet den Text oben an Make und Google Gemini (dauert meist 10–30 Sekunden). Danach prüfst du jeden Wert selbst.</p>') + '<div id="import-status" aria-live="polite"></div></div>';
     }
     var fehler = iz.fehler ? '<div class="hinweis fehler" role="alert"><b>Das hat nicht geklappt:</b> ' + esc(iz.fehler) + '<div class="btn-reihe"><button class="btn" data-aktion="import-neu">Nochmal versuchen</button>' + (/eingescannt/.test(iz.fehler) ? '<button class="btn" data-aktion="import-ansicht" data-wert="text">Text stattdessen einfügen</button>' : "") + '<button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>' : "";
-    return fehler + '<div class="karte">' + tabs +
-      (importAnsicht === "pdf"
-        ? '<div class="feld" style="margin-top:1rem"><span class="label-text">Exposé als PDF (bis 10 MB)</span><div class="datei-wahl"><input id="pdf-datei" class="sr-only" type="file" accept="application/pdf,.pdf" data-aktion="pdf-gewaehlt"><label for="pdf-datei" class="btn">PDF auswählen</label><span class="klein zweit">' + (IFP.sitzung.exposeName ? esc(IFP.sitzung.exposeName) : "noch keine Datei ausgewählt") + '</span></div><div class="hilfe">Das PDF wird auf deinem Gerät in Text umgewandelt. Erst wenn du „Auslesen“ tippst, wird der Text gesendet.</div></div>'
-        : '<div class="feld" style="margin-top:1rem"><label for="exp-text">Exposé-Text</label><textarea id="exp-text" placeholder="Text aus dem Exposé hier einfügen …"></textarea></div><button class="btn primaer" data-aktion="text-uebernehmen">Text übernehmen</button>') +
-      "</div>" + '<div class="karte flach"><h3>Kein eigenes Exposé zur Hand?</h3><div class="btn-reihe" style="margin-top:.5rem"><button class="btn" data-aktion="start-beispiel">Beispiel-Exposé nutzen</button><a class="btn link" href="daten/Beispiel-Expose_Leipzig_FIKTIV.pdf" download>Beispiel-PDF herunterladen</a><button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>';
+    /* 30.11.2026 (Rückmeldung Mike): keine Reiter mehr, die wie Knöpfe aussehen – ein Hauptknopf „PDF auswählen“, Text einfügen als Link */
+    var pdfWahl = '<h2 style="margin-top:0">Exposé hinzufügen</h2>' +
+      '<div class="datei-wahl"><input id="pdf-datei" class="sr-only" type="file" accept="application/pdf,.pdf" data-aktion="pdf-gewaehlt"><label for="pdf-datei" class="btn primaer">PDF auswählen</label>' +
+      (IFP.sitzung.exposeName ? '<span class="klein zweit">' + esc(IFP.sitzung.exposeName) + "</span>" : "") + "</div>" +
+      '<p class="klein zweit" style="margin:.5rem 0 0">Bis 10 MB. Das PDF wird auf deinem Gerät in Text umgewandelt. Erst wenn du „Auslesen“ tippst, wird der Text gesendet.</p>' +
+      '<p style="margin:1rem 0 0"><button class="btn link" data-aktion="import-ansicht" data-wert="text">Oder Text einfügen (z. B. aus einer E-Mail)</button></p>';
+    var textWahl = '<h2 style="margin-top:0">Exposé-Text einfügen</h2><div class="feld"><label for="exp-text">Exposé-Text</label><textarea id="exp-text" placeholder="Text aus dem Exposé hier einfügen …"></textarea></div>' +
+      '<div class="btn-reihe"><button class="btn primaer" data-aktion="text-uebernehmen">Text übernehmen</button><button class="btn link" data-aktion="import-ansicht" data-wert="pdf">Doch lieber ein PDF auswählen</button></div>';
+    return fehler + '<div class="karte">' + (importAnsicht === "text" ? textWahl : pdfWahl) + "</div>" +
+      '<div class="karte flach"><h3>Kein eigenes Exposé zur Hand?</h3><div class="btn-reihe" style="margin-top:.5rem"><button class="btn" data-aktion="start-beispiel">Beispiel-Exposé nutzen</button><a class="btn link" href="daten/Beispiel-Expose_Leipzig_FIKTIV.pdf" download>Beispiel-PDF herunterladen</a><button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>';
   };
 
   function feldWertText(d, f) {
