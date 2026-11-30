@@ -324,8 +324,8 @@
       }), { kopf: ["Annahme", "verwendet", "Standard"], gr: 8.5 });
       S.h2("Datenquellen");
       var q = ["Grunderwerbsteuer: " + IFP.GREST.quelle + ", Stand " + IFP.GREST.stand + "."];
-      var ref = IFP.REFERENZEN[o.ort];
-      if (ref) { q.push("Kaufpreis-Referenz " + o.ort + ": " + euro(ref.kaufpreisM2.wert, 0) + "/m², " + ref.kaufpreisM2.quelle + " (" + ref.kaufpreisM2.stand + "). " + ref.kaufpreisM2.hinweis); q.push("Mietreferenz " + o.ort + ": " + euro(ref.mieteM2.wert) + "/m², " + ref.mieteM2.quelle + " (" + ref.mieteM2.stand + ")."); }
+      var ref = IFP.referenz(o), rk = IFP.referenzOrt(o.ort, o.plz);
+      if (ref) { q.push("Kaufpreis-Referenz " + rk + ": " + euro(ref.kaufpreisM2.wert, 0) + "/m², " + ref.kaufpreisM2.quelle + " (" + ref.kaufpreisM2.stand + "). " + ref.kaufpreisM2.hinweis); q.push("Mietreferenz " + rk + ": " + euro(ref.mieteM2.wert) + "/m², " + ref.mieteM2.quelle + " (" + ref.mieteM2.stand + ")."); }
       q.push("Rechenregeln: Formel-Spezifikation " + IFP.SPEZ + ". Alle Werte rechnet die App selbst, die KI rechnet nie.");
       S.liste(q, { gr: 9 });
       S.h2("Hinweise");

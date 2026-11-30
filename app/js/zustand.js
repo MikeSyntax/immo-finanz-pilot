@@ -55,7 +55,7 @@
     var wert = function (id) { var x = f[id]; return (x && (x.zustand === "wert" || x.zustand === "annahme" || x.zustand === "null") && !(x.unsicher && !x.geklaert)) ? x.wert : null; };
     var grest = null;
     IFP.GREST.laender.forEach(function (l) { if (l[0] === o.bundesland) grest = l[1]; });
-    var ref = IFP.REFERENZEN[o.ort] || null;
+    var ref = IFP.referenz(o);
     var e = {
       KP: wert("KP"), WFL: wert("WFL"), KM: wert("KM"), HG_nu: wert("HG_nu"), MAK: wert("MAK"), GrESt: grest,
       REN: fin.REN, EK: fin.EK, i: fin.i, t: fin.t, ZB: fin.ZB, AUS: o.ausstattung,

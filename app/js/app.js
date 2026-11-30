@@ -683,15 +683,16 @@
   };
 
   V.markt = function () {
-    var o = Z.objekt, ref = IFP.REFERENZEN[o.ort], w = IFP.ergebnis().werte;
+    var o = Z.objekt, ref = IFP.referenz(o), w = IFP.ergebnis().werte;
     if (!ref) return "<h2>Marktvergleich</h2><div class=\"hinweis warnung\">Für „" + esc(o.ort || "diesen Ort") + "“ sind <b>keine Referenzwerte hinterlegt</b>. Du kannst eigene Werte mit Quelle eintragen.</div>" +
       '<div class="karte">' + eingabeFeld("refkp", "Referenz-Kaufpreis", o.refEigen ? o.refEigen.kp : null, "€/m²", null, null, "ref") + eingabeFeld("refmiete", "Ortsübliche Miete", o.refEigen ? o.refEigen.miete : null, "€/m²", null, null, "ref") +
       '<div class="feld"><label for="refquelle">Quelle und Stand</label><input id="refquelle" type="text" data-bereich="refq" value="' + esc(o.refEigen ? o.refEigen.quelle : "") + '" placeholder="z. B. Mietspiegel Mannheim 2025"></div></div>';
     var zeile = function (titel, ist, r, istFmt) { return '<div class="karte"><h3>' + titel + "</h3><p>Dieses Objekt: <b>" + istFmt + "</b> · Referenz: <b>" + euro(r.wert) + "/m²</b></p><p class=\"klein\">" + esc(r.text) + '<br><span class="zweit">Quelle: ' + esc(r.quelle) + " · " + esc(r.stand) + (r.hinweis ? " · " + esc(r.hinweis) : "") + "</span></p></div>"; };
-    return "<h2>Marktvergleich " + esc(o.ort) + "</h2>" +
+    var rk = IFP.referenzOrt(o.ort, o.plz);
+    return "<h2>Marktvergleich " + esc(o.ort) + "</h2>" + (rk !== o.ort ? '<p class="klein zweit">Referenzwerte für die Stadt ' + esc(rk) + ".</p>" : "") +
       zeile("Kaufpreis pro m²", w.KP_m2, ref.kaufpreisM2, euro(w.KP_m2) + "/m²") +
       zeile("Miete pro m² (Ist / nötig)", w.KM_m2, ref.mieteM2, euro(w.KM_m2) + " / " + euro(w.KM_noetig_m2)) +
-      zeile("Angebotsmiete (nur Information)", null, ref.angebotsmieteM2, "–") + marktEinordnung(w, ref) +
+      (ref.angebotsmieteM2 ? zeile("Angebotsmiete (nur Information)", null, ref.angebotsmieteM2, "–") : "") + marktEinordnung(w, ref) +
       kiEinordnungBox();
   };
 
@@ -996,7 +997,7 @@
   var AMPELWORT = { gruen: "gut", gelb: "mittel", rot: "kritisch", unvollstaendig: "unvollstaendig", nichtbewertet: "nichtbewertet" };
   function ohneHtml(s) { return String(s === null || s === undefined ? "" : s).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); }
   IFP.kiKontext = function () {
-    var o = Z.objekt, erg = IFP.ergebnis(), w = erg.werte, x = IFP.eingaben().e, f = o.felder, ref = IFP.REFERENZEN[o.ort];
+    var o = Z.objekt, erg = IFP.ergebnis(), w = erg.werte, x = IFP.eingaben().e, f = o.felder, ref = IFP.referenz(o);
     var fw = function (id) { var d = IFP.FELDER.filter(function (q) { return q.id === id; })[0]; return d && f[id] && f[id].zustand !== "leer" ? ohneHtml(feldWertText(d, f[id])) + (f[id].zustand === "annahme" ? " (Annahme)" : "") : "fehlt"; };
     var m = function (r) { return r ? { wert: euro(r.wert) + "/m²", beschreibung: r.text, quelle: r.quelle, stand: r.stand } : null; };
     return {

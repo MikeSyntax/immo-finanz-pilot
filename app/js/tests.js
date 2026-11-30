@@ -78,6 +78,13 @@
         erg.push({ fall: "Bundesland aus PLZ (D1)", pruefung: (c[0] || "ohne PLZ") + " " + c[1], soll: c[2] + " · " + (c[3] || "–"), ist: r.status + " · " + (r.bundesland || "–"), ok: ok }); });
       erg.push({ fall: "Bundesland aus PLZ (D1)", pruefung: "PLZ aus Adresse", soll: "04277", ist: IFP.plzAusText("Beispielweg 12, 04277 Leipzig"), ok: IFP.plzAusText("Beispielweg 12, 04277 Leipzig") === "04277" });
     }
+    // 0.9.1: Referenz-Stadt aus Ort/PLZ (Stadtteile → Stadt)
+    if (IFP.referenzOrt) {
+      [["Karlsruhe", null, "Karlsruhe"], ["Karlsruhe / Grötzingen", "76229", "Karlsruhe"], ["Karlsruhe-Durlach", null, "Karlsruhe"], ["Grötzingen", "76229", "Karlsruhe"],
+       ["Leipzig", "04277", "Leipzig"], ["Bruchsal", "76646", null], ["Ettlingen", "76275", null]
+      ].forEach(function (c) { var r = IFP.referenzOrt(c[0], c[1]);
+        erg.push({ fall: "Referenzwerte Ort (0.9.1)", pruefung: c[0] + (c[1] ? " (" + c[1] + ")" : ""), soll: c[2] || "keine", ist: r || "keine", ok: r === c[2] }); });
+    }
     return erg;
   }
   IFP.tests = { ausfuehren: ausfuehren, faelle: faelle };

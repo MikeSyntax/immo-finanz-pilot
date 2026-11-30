@@ -3,7 +3,7 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.0 (KI: Auslesen, Einordnung, Bank-Text)";
+IFP.VERSION = "0.9.1 (Referenzwerte Karlsruhe)";
 IFP.SPEZ = "03 v0.6";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
@@ -70,7 +70,25 @@ IFP.REFERENZEN = {
       hinweis: "Durchschnitt, nicht wohnungsgenau. Genauer Wert: Mietspiegel-Rechner der Stadt Leipzig." },
     angebotsmieteM2: { wert: 9.28, text: "Angebotsmiete bei Neuvermietung (Median)",
       quelle: "Monitoringbericht Wohnen 2025 der Stadt Leipzig", stand: "Stand 2024", hinweis: "Nur Zusatzinformation, keine Ampel." }
+  },
+  Karlsruhe: {
+    kaufpreisM2: { wert: 3830, text: "Eigentumswohnung, Weiterverkauf (Bestand), mittlere und gute Lage, Durchschnitt",
+      quelle: "Immobilienmarktbericht Karlsruhe 2025 (Gutachterausschuss), Kauffälle 2025",
+      stand: "veröffentlicht Mai 2026", hinweis: "Durchschnitt über alle Baujahre; Lageunterschiede laut Gutachterausschuss im Grundsatz nicht feststellbar. Wert aus Pressemitteilung der Stadt Karlsruhe." },
+    mieteM2: { wert: 9.63, text: "Ortsübliche Vergleichsmiete, Durchschnitt aller Wohnungen",
+      quelle: "Qualifizierter Mietspiegel Karlsruhe 2025", stand: "gültig ab 01.01.2025 (Erhebung April 2024)",
+      hinweis: "Durchschnitt, nicht wohnungsgenau. Genauer Wert: Mietspiegel-Tabelle nach Baujahr und Größe." }
   }
 };
+
+/* Ort auf Referenz-Stadt abbilden: "Karlsruhe / Grötzingen", "Karlsruhe-Durlach" → Karlsruhe; Karlsruher PLZ 76131–76229 */
+IFP.referenzOrt = function (ort, plz) {
+  var o = String(ort || "").split(/\s*[\/(,]\s*|\s+-\s+|-/)[0].trim();
+  if (IFP.REFERENZEN[o]) return o;
+  var n = parseInt(String(plz || "").replace(/\D/g, ""), 10);
+  if (n >= 76131 && n <= 76229) return "Karlsruhe";
+  return null;
+};
+IFP.referenz = function (o) { var k = o && IFP.referenzOrt(o.ort, o.plz); return k ? IFP.REFERENZEN[k] : null; };
 
 IFP.PILOTREGIONEN = ["Karlsruhe", "Bruchsal", "Mannheim", "Leipzig"];
