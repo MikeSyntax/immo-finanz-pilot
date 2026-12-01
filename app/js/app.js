@@ -34,7 +34,7 @@
     luecken: { titel: "Lücken- & Unterlagen-Check", nav: "pruefen", zurueck: "pruefen" },
     finanzierung: { titel: "Finanzierung", nav: "pruefen", zurueck: "luecken" },
     auswertung: { titel: "Auswertung", nav: "pruefen", zurueck: "finanzierung" },
-    bank: { titel: "So rechnet die Bank", nav: "pruefen", zurueck: "auswertung" },
+    bank: { titel: "So rechnen Banken", nav: "pruefen", zurueck: "auswertung" },
     entwicklung: { titel: "10-Jahres-Entwicklung", nav: "pruefen", zurueck: "auswertung" },
     praesentation: { titel: "Objekt-Präsentation für die Bank", nav: "pruefen", zurueck: "auswertung" },
     markt: { titel: "Marktvergleich", nav: "pruefen", zurueck: "auswertung" },
@@ -117,17 +117,15 @@
   /* ---------- Seiten ---------- */
   var V = {};
 
+  /* 0.9.3 (Deep-Research Could 1, NN/g): eine Einführungskarte statt drei Wischkarten; Details stehen im Kontext (Einwilligung, Transparenz) */
   V.onboarding = function () {
-    var karten = [
-      ["🏠", "Was die App macht", "Du gibst ein Exposé ein. Die KI liest die Angaben aus, du prüfst sie. Danach rechnet die App mit offenen Formeln, wie eine Bank rechnet, und erstellt eine Objekt-Präsentation für deine Bank."],
-      ["⚖", "Was sie nicht ist", "Keine Finanzberatung. Keine Darlehensvermittlung. Die App verkauft nichts und verdient nicht an deiner Finanzierung. Die KI rechnet nie – alle Zahlen kommen aus sichtbaren Formeln."],
-      ["🔒", "Welche Daten wohin gehen", "Nur der Exposé-Text geht – nach deiner Zustimmung – an Make und den KI-Dienst. Einkommen, Haushalt und dein Profil bleiben auf deinem Gerät. Du kannst alles auch ohne KI und mit dem Beispiel-Exposé testen."]
-    ];
-    var k = karten[onboardingSchritt];
-    return '<div class="karte onboarding-karte"><div class="gross" aria-hidden="true">' + k[0] + "</div><h2>" + k[1] + "</h2><p>" + k[2] + '</p>' +
-      '<div class="punkte" aria-label="Schritt ' + (onboardingSchritt + 1) + ' von 3">' + [0, 1, 2].map(function (i) { return '<span class="' + (i === onboardingSchritt ? "an" : "") + '"></span>'; }).join("") + "</div>" +
-      '<div class="btn-reihe" style="justify-content:center">' + (onboardingSchritt < 2 ? '<button class="btn primaer" data-aktion="ob-weiter">Weiter</button>' : '<button class="btn primaer" data-aktion="ob-fertig">Los geht\'s</button>') +
-      (onboardingSchritt < 2 ? '<button class="btn" data-aktion="ob-fertig">Überspringen</button>' : "") + '</div><p class="klein zweit" style="margin-top:1rem">Später jederzeit unter „Hilfe“ wieder aufrufbar.</p></div>';
+    return '<div class="karte onboarding-karte"><div class="gross" aria-hidden="true">🏠</div><h2>Exposé rein – Bank-Sicht raus</h2>' +
+      '<ul class="onboarding-liste">' +
+      '<li><b>Was die App macht:</b> Die KI liest dein Exposé aus, du prüfst jeden Wert. Die App rechnet mit offenen Formeln wie Banken und erstellt eine Präsentation für deine Bank.</li>' +
+      '<li><b>Was sie nicht ist:</b> keine Finanzberatung, keine Darlehensvermittlung. Die KI rechnet nie.</li>' +
+      '<li><b>Deine Daten:</b> Nur der Exposé-Text geht – nach deiner Zustimmung – an die KI. Einkommen und Haushalt bleiben auf deinem Gerät.</li></ul>' +
+      '<div class="btn-reihe" style="justify-content:center"><button class="btn primaer" data-aktion="ob-fertig">Los geht\'s</button></div>' +
+      '<p class="klein zweit" style="margin-top:1rem"><a href="#transparenz">Wie die App funktioniert</a> · später jederzeit unter „Hilfe“ wieder aufrufbar.</p></div>';
   };
 
   V.start = function () {
@@ -270,10 +268,12 @@
     }
     if (f.fundstelle) h += '<div class="zitat"><div class="klein zweit">Seite ' + f.fundstelle.seite + " · " + esc(f.fundstelle.ort) + (f.fundstelleGeprueft ? ' · <span style="color:var(--gruen)">✓ im Exposé-Text gefunden</span>' : f.fundstelleGeprueft === false ? ' · <b>nicht im Text gefunden – bitte prüfen</b>' : "") + "</div>„" + esc(f.fundstelle.zitat) + "“</div>";
 
+    if (f.herkunft === "ki" || f.fundstelle) h += '<p class="klein" style="margin:.25rem 0 .5rem">' + fehlerLink("Prüfmaske, Feld „" + d.label + "“") + "</p>";
     if (f.zustand === "leer" && d.rechnet) h += '<div class="hinweis warnung klein"><b>Wichtig für die Bank:</b> ' + esc(fehltWichtigText(id)) + "</div>";
     if (f.hinweis) h += '<div class="hinweis warnung klein">' + esc(f.hinweis) + "</div>";
     var vorschlag = annahmeVorschlag(id);
     if (vorschlag !== null) h += '<button class="btn" data-aktion="annahme-vorschlag" data-feld="' + id + '" data-wert="' + vorschlag + '">' + euro(vorschlag) + ' als Annahme übernehmen</button>';
+    if (id === "HG_nu" && (f.zustand === "leer" || f.zustand === "annahme")) h += verwalterBox();
     var anzeige = f.wert === null ? "" : (d.prozent ? zahl(f.wert * 100, 2) : String(f.wert).replace(".", ","));
     h += '<div class="feld" style="margin-top:.75rem"><label for="f-wert">' + esc(d.label) + (d.einheit ? " (" + esc(d.einheit) + ")" : "") + "</label>" +
       '<input id="f-wert" type="' + (d.text ? "text" : "text") + '" inputmode="' + (d.text ? "text" : "decimal") + '" value="' + esc(anzeige) + '"></div>' +
@@ -283,7 +283,7 @@
       '<details class="weitere"><summary>Weitere Optionen</summary><div class="btn-reihe">' +
       (d.nullErlaubt || id === "HG_nu" ? '<button class="btn" data-aktion="feld-null" data-feld="' + id + '">0 bestätigen</button>' : "") +
       '<button class="btn link" data-aktion="feld-leeren" data-feld="' + id + '">Feld leeren</button></div></details>' +
-      '<p class="klein zweit">„Annahme“ = bewusst geschätzt. Abhängige Ampeln bleiben dann grau, bis der Wert belegt ist.</p></div>';
+      '<p class="klein zweit">„Annahme“ = bewusst geschätzt. Abhängige Ampeln bleiben dann grau, das Gesamturteil gilt „unter Vorbehalt“, bis der Wert belegt ist.</p></div>';
     return h;
   }
 
@@ -313,7 +313,7 @@
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : o.quelle === "ki" ? '<span class="badge ki">KI-Antwort (Google Gemini) – bitte jeden Wert prüfen</span>' : "") + "</div>" +
       '<p class="klein">' + kern.length + " Kernfelder · <b>" + unsicher + " unsicher</b> · <b>" + fehlt + (fehlt === 1 ? " fehlt" : " fehlen") + "</b>" +
       (fehltWichtig ? (fehltWichtig === fehlt ? " (wichtig für Bank)" : " (davon " + fehltWichtig + " wichtig für Bank)") : "") +
-      ' · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen</p>';
+      ' · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen · <a href="#transparenz">Wie genau ist die KI?</a></p>';
     var links = kopf + liste(kern) + '<details class="gruppe"><summary>Weitere Angaben (' + weitere.length + "): Warmmiete, Zimmer, Energieausweis …</summary><div class=\"posten\">" + liste(weitere) + "</div></details>" +
       "";
     var gesperrt = unsicher > 0;
@@ -476,7 +476,7 @@
       eingabeFeld("i", "Sollzins pro Jahr", fin.i, "%", "Aktuellen Zins bei deiner Bank oder einem Vergleichsportal erfragen.", p.i) +
       eingabeFeld("t", "Anfängliche Tilgung pro Jahr", fin.t, "%", "Üblich sind 2 bis 3 %. Höhere Tilgung = schneller schuldenfrei, aber höhere Rate.", p.t) +
       eingabeFeld("ZB", "Zinsbindung", fin.ZB, "Jahre", "So lange bleibt der Zins fest.", p.ZB) +
-      eingabeFeld("REN", "Renovierungskosten (optional)", fin.REN, "€", "Leer = keine Renovierung eingeplant.") + "</div>" +
+      eingabeFeld("REN", "Renovierungskosten (optional)", fin.REN, "€", "Leer = keine Renovierung eingeplant.", p.REN) + "</div>" +
       '<details class="gruppe"><summary>Erweitert: Alter und Rente (freiwillig)</summary><div class="posten"><div class="raster-2">' +
       eingabeFeld("ALT", "Dein Alter heute", Z.lokal.alter.ALT, "Jahre", "Bleibt nur auf diesem Gerät.", null, "alter") +
       eingabeFeld("RENT", "Geplanter Rentenbeginn mit", Z.lokal.alter.RENT, "Jahren", "Für die Restschuld bei Rentenbeginn.", null, "alter") + "</div></div></details></div>";
@@ -493,7 +493,7 @@
     return Z.objekt.bestaetigt ? "" : '<div class="hinweis warnung"><b>Werte noch nicht bestätigt.</b> Gerechnet wird nur mit bestätigten Angaben – unsichere Werte bleiben außen vor. <a href="#pruefen">Zur Prüfmaske</a></div>';
   }
 
-  /* Kennzahlen-Definitionen für Kacheln und "So rechnet die Bank" */
+  /* Kennzahlen-Definitionen für Kacheln und "So rechnen Banken" */
   function kennzahlen(erg) {
     var w = erg.werte, x = IFP.eingaben().e, a = IFP.annahmenFlach(Z.einstellungen.annahmen), amp = {};
     erg.ampeln.forEach(function (q) { amp[q.id] = q; });
@@ -502,12 +502,12 @@
         formel: "Cashflow = Kaltmiete − nicht umlagef. Hausgeld − Mietausfall − Rate", zahlen: "= " + euro(x.KM) + " − " + euro(x.HG_nu) + " − " + euro(IFP.istZahl(x.KM) ? x.KM * a.MAW : null) + " − " + euro(w.R) + "\n= " + euro(w.CF) },
       { id: "DSCR", titel: "DSCR", wert: zahl(w.DSCR), unter: "Schuldendienstdeckung", begriff: "DSCR",
         formel: "DSCR = (Jahreskaltmiete − nicht umlagef. Hausgeld × 12) ÷ (Rate × 12)", zahlen: "= (" + euro(w.JKM) + " − " + euro(IFP.istZahl(x.HG_nu) ? x.HG_nu * 12 : null) + ") ÷ " + euro(IFP.istZahl(w.R) ? w.R * 12 : null) + "\n= " + zahl(w.DSCR) },
-      { id: "LTV_BANK", titel: "Beleihungsauslauf (Bank-LTV)", pruefName: "Beleihungsauslauf", wert: proz(w.LTV_Bank, 1), unter: "Darlehen ÷ Beleihungswert", begriff: "Beleihungsauslauf",
+      { id: "LTV_BANK", titel: "Beleihungsauslauf (Bank-LTV)", pruefName: "Beleihungsauslauf", wert: proz(w.LTV_Bank), unter: "Darlehen ÷ Beleihungswert", begriff: "Beleihungsauslauf",
         formel: "Beleihungswert = Kaufpreis × (1 − Sicherheitsabschlag)\nBeleihungsauslauf = Darlehen ÷ Beleihungswert", zahlen: "Beleihungswert = " + euro(x.KP) + " × (1 − " + proz(a.SA, 0) + ") = " + euro(w.BLW) + "\nBeleihungsauslauf = " + euro(w.D) + " ÷ " + euro(w.BLW) + " = " + proz(w.LTV_Bank) + "\nZum Vergleich – Markt-LTV (Darlehen ÷ Kaufpreis): " + proz(w.LTV_Markt) },
       { id: "MIETE_REF", titel: "Miete/m²", pruefName: "Nötige Miete/m²", ampelVor: "Nötige Miete", wert: euro(w.KM_m2), wertHtml: '<small>Ist</small> ' + euro(w.KM_m2),
         unter: "nötig " + euro(w.KM_noetig_m2) + " (Ziel " + proz(a.ZR, 0) + ")" + (IFP.istZahl(x.RM_m2) ? " · Mietspiegel " + euro(x.RM_m2) : ""), begriff: "Nötige Miete/m²",
         formel: "Nötige Miete/m² = Kaufpreis × Zielrendite ÷ 12 ÷ Wohnfläche", zahlen: "= " + euro(x.KP) + " × " + proz(a.ZR, 0) + " ÷ 12 ÷ " + flaeche(x.WFL) + " m²\n= " + euro(w.KM_noetig_m2) + "/m²" + (IFP.istZahl(x.RM_m2) && IFP.istZahl(w.KM_noetig_m2) ? "\nAbweichung zur ortsüblichen Miete = " + euro(w.KM_noetig_m2) + " ÷ " + euro(x.RM_m2) + " − 1 = " + (w.KM_noetig_m2 >= x.RM_m2 ? "+" : "") + proz(w.KM_noetig_m2 / x.RM_m2 - 1, 1) + " (Grundlage der Ampel)" + (IFP.istZahl(w.KM_m2) ? "\nIst-Miete " + euro(w.KM_m2) + "/m² liegt " + proz(Math.abs(w.KM_m2 / x.RM_m2 - 1), 1) + (w.KM_m2 >= x.RM_m2 ? " über" : " unter") + " der ortsüblichen Miete" + (w.KM_m2 > x.RM_m2 * 1.1 ? " – die Bank kann mit der niedrigeren ortsüblichen Miete rechnen" : "") : "") : "") + "\nMaximaler Kaufpreis bei Ist-Miete = Jahreskaltmiete ÷ Zielrendite = " + euro(w.KP_max) },
-      { id: "KPF", titel: "Kaufpreisfaktor", wert: zahl(w.KPF), unter: "Jahreskaltmieten", begriff: "Kaufpreisfaktor",
+      { id: "KPF", titel: "Kaufpreisfaktor", wert: zahl(w.KPF), unter: w.JKM === 0 ? "kein Mietertrag (Leerstand)" : "Jahreskaltmieten", begriff: "Kaufpreisfaktor",
         formel: "Kaufpreisfaktor = Kaufpreis ÷ Jahreskaltmiete", zahlen: "= " + euro(x.KP) + " ÷ " + euro(w.JKM) + "\n= " + zahl(w.KPF) },
       IFP.istZahl(w.NMR)
         ? { id: "BMR", titel: "Mietrendite", pruefName: "Bruttomietrendite", ampelVor: "Brutto", wert: proz(w.NMR) + " netto", wertHtml: proz(w.NMR) + " <small>netto</small>", unter: "brutto " + proz(w.BMR), begriff: "Bruttomietrendite",
@@ -521,7 +521,7 @@
         formel: "Überschuss = Netto + (Miete neu + Mieten Bestand) × Anrechnung − Lebenshaltung − Kredite − Wohnkosten − nicht umlagef. Hausgeld − Rate", zahlen: IFP.istZahl(w.HUE) ? "= " + euro(x.NE) + " + (" + euro(x.KM) + " + " + euro(w.MB) + ") × " + proz(a.MA, 0) + " − " + euro(w.LHP) + " − " + euro(x.BR) + " − " + euro(x.WK) + " − " + euro(x.HG_nu) + " − " + euro(w.R) + "\n= " + euro(w.HUE) : hueGrund(x, w) },
       { id: "KP_REF", titel: "Kaufpreis/m² vs. Markt", wert: euro(w.KP_m2), unter: "Referenz " + euro(x.RP_m2), begriff: "Kaufpreis/m² vs. Markt",
         formel: "Abweichung = Kaufpreis/m² ÷ Referenz − 1", zahlen: IFP.istZahl(x.RP_m2) ? "= " + euro(w.KP_m2) + " ÷ " + euro(x.RP_m2) + " − 1 = " + proz(w.KP_m2 / x.RP_m2 - 1, 1) : "Kein Referenzwert hinterlegt." },
-      { id: "LTV_MARKT", titel: "Markt-LTV", ohneAmpel: true, wert: proz(w.LTV_Markt, 1), unter: "Darlehen ÷ Kaufpreis", begriff: "Markt-LTV",
+      { id: "LTV_MARKT", titel: "Markt-LTV", ohneAmpel: true, wert: proz(w.LTV_Markt), unter: "Darlehen ÷ Kaufpreis", begriff: "Markt-LTV",
         formel: "Markt-LTV = Darlehen ÷ Kaufpreis (ohne Sicherheitsabschlag, keine Ampel)", zahlen: "= " + euro(w.D) + " ÷ " + euro(x.KP) + "\n= " + proz(w.LTV_Markt) + "\nZum Vergleich Bank-LTV (Beleihungsauslauf) = " + proz(w.LTV_Bank) },
       { id: "RS_RENTE", titel: "Restschuld bei Rente", wert: euro(w.RS_Rente, 0), unter: "freiwillig, nur lokal", begriff: "Restschuld",
         formel: "Restschuld nach (Rentenalter − Alter) × 12 Monaten", zahlen: IFP.istZahl(w.RS_Rente) ? "= Restschuld nach (" + x.RENT + " − " + x.ALT + ") × 12 = " + ((x.RENT - x.ALT) * 12) + " Monaten\n= " + euro(w.RS_Rente) + (IFP.istZahl(x.ZB) && x.RENT - x.ALT > x.ZB ? "\nAnnahme: nach Ende der Zinsbindung (" + x.ZB + " Jahre) gleicher Zins und gleiche Rate" : "") : (w.RS_Rente_na ? "Rentenbeginn liegt nicht nach dem heutigen Alter." : "Alter und Rentenbeginn nicht angegeben (freiwillig).") }
@@ -549,6 +549,25 @@
     return f.length ? "Noch nicht berechenbar. Es fehlt: " + f.join(", ") + ". Leeres Feld „Kinder“ zählt als 0." : "Noch nicht berechenbar.";
   }
   var FEHLT_NAMEN = { GrESt: "Bundesland", EK: "Eigenkapital", i: "Zins", t: "Tilgung", ZB: "Zinsbindung", NE: "Nettoeinkommen", BR: "bestehende Kreditraten", WK: "eigene Wohnkosten", ERW: "Erwachsene im Haushalt", ALT: "Alter", RENT: "Rentenbeginn" };
+  function annahmeNamen(liste) {
+    return liste.map(function (f) { var d = IFP.FELDER.filter(function (x) { return x.id === f; })[0]; return d ? (/^davon/.test(d.label) ? "Hausgeld – " : "") + d.label : (FEHLT_NAMEN[f] || f); }).join(", ");
+  }
+  /* 0.9.3 (Deep-Research Should 3 / Compliance M8, CR-015): „Passt nicht? Fehler melden“ – öffnet das Mailprogramm, sendet nichts automatisch */
+  function fehlerLink(wo) {
+    var betreff = "Immo Finanz Pilot " + IFP.VERSION.split(" ")[0] + " – Fehler melden";
+    var text = "Wo: " + wo + "\nWas passt nicht:\n\nWas hätte ich erwartet:\n\n(Bitte keine Namen, Einkommensdaten oder Exposé-Inhalte mitschicken.)";
+    return '<a class="btn link fehler-link" href="mailto:mike.reichenbach@tn.syntax-institut.de?subject=' + encodeURIComponent(betreff) + "&body=" + encodeURIComponent(text) + '">Passt nicht? Fehler melden</a>';
+  }
+  /* 0.9.3 (Deep-Research X1, Variante c): Weg zum belegten Wert „nicht umlagefähiges Hausgeld“ */
+  function verwalterAnfrage() {
+    var o = Z.objekt, obj = o.adresse || o.ort || "die Wohnung";
+    return "Guten Tag,\n\nfür " + obj + " bitte ich um den aktuellen Wirtschaftsplan und die letzte Hausgeldabrechnung – insbesondere die Aufteilung des Hausgelds in umlagefähige und nicht umlagefähige Kosten (Verwaltung, Instandhaltungsrücklage, Reparaturen).\n\nVielen Dank und freundliche Grüße";
+  }
+  function verwalterBox() {
+    return '<div class="hinweis klein" style="margin-top:.75rem"><b>So bekommst du den belegten Wert:</b> Der nicht umlagefähige Teil steht fast nie im Exposé. Er steht im <b>Wirtschaftsplan</b> bzw. in der <b>Hausgeldabrechnung</b> – frag beim Makler oder der Hausverwaltung danach. Bis dahin kannst du mit einer Annahme rechnen; das Urteil gilt dann „unter Vorbehalt“.' +
+      '<textarea id="verwalter-text" class="sr-only" aria-hidden="true" tabindex="-1" readonly>' + esc(verwalterAnfrage()) + '</textarea>' +
+      '<div class="btn-reihe" style="margin-top:.5rem"><button class="btn" data-aktion="text-kopieren" data-quelle="verwalter-text">Anfrage an Verwaltung kopieren</button></div></div>';
+  }
   function ampelZusatz(q) {
     if (!q) return "";
     if (q.status === "unvollstaendig") {
@@ -580,7 +599,7 @@
   }
   function kennzahlPanel(k) {
     var q = k.ampel;
-    return '<div class="karte"><div class="objekt-zeile"><h3 style="flex:1;margin:0">So rechnet die Bank: ' + esc(k.titel) + "</h3>" + (q ? ampel(q.status, null, k.ampelVor) : "") + "</div>" +
+    return '<div class="karte"><div class="objekt-zeile"><h3 style="flex:1;margin:0">So rechnen Banken: ' + esc(k.titel) + "</h3>" + (q ? ampel(q.status, null, k.ampelVor) : "") + "</div>" +
       '<p class="klein"><b>' + esc(k.begriff) + ":</b> " + esc(IFP.GLOSSAR[k.begriff] || "") + "</p>" +
       '<pre class="rechenweg">' + esc(k.formel + "\n" + k.zahlen) + "</pre>" +
       (q && q.status === "unvollstaendig" ? '<p class="klein"><b>Warum grau?</b> ' + esc(ampelZusatz(q)) + "</p>" : "") +
@@ -617,7 +636,7 @@
       rechenTabelle(hb.map(function (h) { return ["", esc(h[0]), h[1]]; }), "Stellschrauben") +
       (Z.objekt.felder.HG_nu && Z.objekt.felder.HG_nu.zustand === "annahme" ? '<p class="klein"><span class="badge annahme">Annahme</span> Gerechnet mit dem geschätzten nicht umlagefähigen Hausgeld.</p>' : "") + "</div>" : "";
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Auswertung</h2><span class="klein zweit">Stand ' + new Date().toLocaleDateString("de-DE") + "</span></div>" +
-      '<div class="karte flach gesamt-box"><div class="objekt-zeile"><b>Gesamt:</b> <span class="ampel-gross">' + ampel(g.status) + "</span></div>" +
+      '<div class="karte flach gesamt-box"><div class="objekt-zeile"><b>Gesamt:</b> <span class="ampel-gross">' + ampel(g.status, g.vorbehalt ? "– unter Vorbehalt" : null) + "</span></div>" +
       (gu.summe ? '<div class="balken" role="img" aria-label="' + esc(gu.zaehlText) + '">' + gu.teile.map(function (t) { return '<span class="seg ' + t.status + '" style="flex:' + t.anzahl + '"></span>'; }).join("") + "</div>" +
         '<p class="klein zaehl" aria-hidden="true">' + gu.bewertet.map(function (t) { return '<span class="punkt ' + t.status + '">●</span> ' + esc(t.text); }).join(" &nbsp;") +
         (gu.bewertet.length ? ' <span class="zweit">(von ' + g.bewertet + " bewerteten Prüfungen)</span>" : "") +
@@ -625,9 +644,11 @@
       (gu.kritischText ? '<p class="klein" style="margin:.25rem 0 0"><b>' + esc(gu.kritischText) + "</b></p>" : "") +
       (g.status === "unvollstaendig" ? '<p class="klein" style="margin-top:.5rem">Kein Gesamturteil, solange Pflichtprüfungen offen sind: ' + esc(g.offen.join(", ")) + "." +
         (g.tendenz ? " <b>Tendenz mit Annahme: " + AMPEL[g.tendenz][1] + "</b> – belege den angenommenen Wert, dann wird daraus ein echtes Urteil." : "") + "</p>" : "") +
+      (g.vorbehalt ? '<div class="hinweis warnung klein" style="margin-top:.5rem"><b>Unter Vorbehalt:</b> Gerechnet mit ' + (g.annahmen.length === 1 ? "einer Annahme" : g.annahmen.length + " Annahmen") + ": " + esc(annahmeNamen(g.annahmen)) + ". Betroffen: " + esc(g.offen.join(", ")) + ". Belege den Wert, dann entfällt der Vorbehalt. " +
+        g.annahmen.map(function (f) { return '<button class="btn link" data-aktion="feld-oeffnen" data-feld="' + f + '">Wert nachreichen</button>'; }).join(" ") + "</div>" : "") +
       "</div>";
     return nichtBestaetigt() + eigeneHinweis() + '<div class="mit-panel drei"><section>' + kopf + heroHTML(erg) + kacheln + hebel +
-      kiEinordnungBox() + '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnet die Bank</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
+      kiEinordnungBox() + '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnen Banken</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
       '<div class="btn-reihe"><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button><button class="btn primaer" data-aktion="gehe" data-ziel="praesentation">Präsentation für die Bank</button></div></div></div>';
   };
 
@@ -635,7 +656,7 @@
     var erg = IFP.ergebnis(), ks = kennzahlen(erg);
     var uebersicht = '<nav class="karte flach" aria-label="Kennzahlen im Überblick"><h3>Überblick</h3><ul class="chip-liste">' + ks.map(function (k) {
       return '<li><a href="#bank" data-aktion="springe" data-ziel="kz-' + k.id + '">' + esc(k.titel) + " " + (k.ampel ? ampel(k.ampel.status, null, k.ampelVor) : "") + "</a></li>"; }).join("") + "</ul></nav>";
-    return "<h2>So rechnet die Bank</h2><p>Alle Kennzahlen mit Formel, deinen eingesetzten Zahlen und Schwellen. Grundlage: Formel-Spezifikation " + IFP.SPEZ + ".</p>" + uebersicht +
+    return "<h2>So rechnen Banken</h2><p>Alle Kennzahlen mit Formel, deinen eingesetzten Zahlen und Schwellen. Grundlage: Formel-Spezifikation " + IFP.SPEZ + ".</p>" + '<div class="hinweis klein"><b>Hinweis:</b> Vereinfachtes Modell: Den Beleihungswert setzt die App als Kaufpreis minus Sicherheitsabschlag an. Banken ermitteln ihn meist über den Ertragswert (Beleihungswertermittlungsverordnung § 4) – deine Bank kann zu anderen Werten kommen.</div>' + uebersicht +
       ks.map(function (k) { return '<div id="kz-' + k.id + '" tabindex="-1">' + kennzahlPanel(k) + "</div>"; }).join("") + '<p class="klein zweit">Banken rechnen unterschiedlich. Die Werte sind Orientierung, keine Finanzberatung und keine Zusage einer Bank.</p>';
   };
 
@@ -734,7 +755,7 @@
       "<h3>" + esc(o.adresse || o.ort || "Objekt ohne Namen") + "</h3>" +
       '<p class="klein zweit">' + [x.WFL ? zahl(x.WFL, 1) + " m²" : "", o.felder.BJ && o.felder.BJ.wert ? "Baujahr " + o.felder.BJ.wert : "", o.bundesland || ""].filter(Boolean).join(" · ") + "</p>" +
       '<div class="sv-zahlen"><div>Kaufpreis<b>' + euro(x.KP, 0) + "</b></div><div>Darlehen<b>" + euro(w.D, 0) + "</b></div><div>Rate / Monat<b>" + euro(w.R) + "</b></div><div>Cashflow / Monat<b>" + euro(w.CF) + "</b></div></div>" +
-      '<p style="margin:.5rem 0"><b>Gesamt:</b> ' + ampel(erg.gesamt.status) + ' <span class="klein">' + erg.gesamt.gruen + " von " + erg.gesamt.bewertet + " Prüfungen grün" + (erg.gesamt.tendenz ? " · Tendenz mit Annahme: " + AMPEL[erg.gesamt.tendenz][1] : "") + "</span></p>" +
+      '<p style="margin:.5rem 0"><b>Gesamt:</b> ' + ampel(erg.gesamt.status, erg.gesamt.vorbehalt ? "– unter Vorbehalt" : null) + ' <span class="klein">' + erg.gesamt.gruen + " von " + erg.gesamt.bewertet + " Prüfungen grün" + (erg.gesamt.tendenz ? " · Tendenz mit Annahme: " + AMPEL[erg.gesamt.tendenz][1] : "") + "</span></p>" +
       '<ul class="sv-ampeln">' + ks.map(function (k) { return "<li><span>" + esc(k.titel) + "</span><span>" + k.wert + " " + (k.ampel ? ampel(k.ampel.status, null, k.ampelVor) : "") + "</span></li>"; }).join("") + "</ul>" +
       '<p class="klein zweit" style="margin-top:.5rem">Erstellt mit Immo Finanz Pilot am ' + new Date().toLocaleDateString("de-DE") + " · keine Finanzberatung · Grundlage: Formel-Spezifikation " + IFP.SPEZ + "</p></div>";
   }
@@ -748,7 +769,7 @@
       ["Objekt-Steckbrief", st(IFP.istZahl(x.KP) && IFP.istZahl(x.WFL) && !!o.ort, false, "Angaben fehlen")],
       ["Kapitalbedarf und Finanzierung", st(IFP.istZahl(w.R), false, "Finanzierung fehlt")],
       ["Rentabilität", st(IFP.istZahl(w.CF) && !hatAnnahme, IFP.istZahl(w.CF), IFP.istZahl(w.CF) ? "mit Annahme" : "Angaben fehlen")],
-      ["So rechnet die Bank (inkl. „Was müsste sich ändern?“)", st(erg.gesamt.status !== "unvollstaendig", true, "Ampeln teils grau")],
+      ["So rechnen Banken (inkl. „Was müsste sich ändern?“)", st(erg.gesamt.status !== "unvollstaendig", true, "Ampeln teils grau")],
       ["Zehn-Jahres-Entwicklung", st(!!w.verlauf, true, "Prognose fehlt")],
       ["Unterlagen-Checkliste und offene Punkte", '<span class="badge ok">immer dabei</span>'],
       ["Investor-Kurzprofil", profil ? '<span class="badge ok">dabei (nur lokal)</span>' : '<span class="badge fehlt">entfällt – kein Profil</span>'],
@@ -764,7 +785,7 @@
       '<div class="karte"><h3>Zusammenfassung für die Bank <span class="badge ki">KI-Vorschlag</span></h3>' +
       '<label class="checkzeile"><input type="checkbox" data-aktion="ki-text-an"' + (ki.an ? " checked" : "") + "><span>KI-Text in die Präsentation aufnehmen</span></label>" +
       '<div class="feld"><label for="ki-text">Text (bearbeitbar)</label><textarea id="ki-text" data-bereich="kitext">' + esc(ki.text) + "</textarea>" +
-      '<div class="hilfe">Erscheint im PDF nur, wenn du ihn geprüft hast – mit dem Vermerk „KI-Textvorschlag (Google Gemini), vom Nutzer geprüft und übernommen“. Die App gleicht die Zahlen im Text mit den berechneten Werten ab.</div></div>' + (ki.ki ? fremdeZahlenHinweis(ki.fremdeZahlen) : "") +
+      '<div class="hilfe">Erscheint im PDF nur, wenn du ihn geprüft hast – mit dem Vermerk „KI-Textvorschlag (Google Gemini), vom Nutzer geprüft und übernommen“. Die App gleicht die Zahlen im Text mit den berechneten Werten ab. ' + fehlerLink("Zusammenfassung für die Bank (KI-Text)") + '</div></div>' + (ki.ki ? fremdeZahlenHinweis(ki.fremdeZahlen) : "") +
       '<label class="checkzeile"><input type="checkbox" data-aktion="ki-text-geprueft"' + (ki.geprueft ? " checked" : "") + "><span>Ich habe den Text geprüft</span></label>" +
       '<button class="btn" data-aktion="ki-text-vorschlag"' + (kiTextLaeuft.zusammenfassung ? " disabled" : "") + ">" + (kiTextLaeuft.zusammenfassung ? "Gemini schreibt … (meist 5–15 s)" : IFP.KONFIG.makeWebhook ? (ki.text ? "Neuen Vorschlag erzeugen" : "Vorschlag erzeugen") + ' <span class="badge ki">Gemini</span>' : 'Vorschlag erzeugen <span class="badge demo">Demo</span>') + "</button>" + '<p class="klein zweit">Gesendet werden nur Objekt-, Finanzierungs- und Marktdaten – nie Eigenkapital, Einkommen, Haushalt oder Alter.</p></div>';
     var rechts = '<h3 class="gruppen-titel" style="margin-top:0">Vorschau Seite 1</h3>' + vorschauSeite1(erg, entwurf);
@@ -857,7 +878,9 @@
       "<p><b>Was die App nicht ist:</b> keine Finanz-, Steuer- oder Rechtsberatung · keine Darlehensvermittlung · verkauft nichts · verdient nicht an Finanzierungen.</p></div>" +
       '<h2>Datenfluss</h2><div class="datenfluss"><div class="box"><b>1 · Dein Gerät</b><br><span class="klein">PDF wird hier in Text umgewandelt</span></div><div class="box"><b>2 · Make</b> <span class="klein">(Automatisierungs-Dienst)</span><br><span class="klein">leitet nur den Exposé-Text weiter</span></div><div class="box"><b>3 · KI-Dienst (Gemini)</b><br><span class="klein">liest Angaben aus, rechnet nie</span></div><div class="box lokal"><b>Bleibt auf dem Gerät</b><br><span class="klein">Einkommen, Haushalt, Alter, Profil, Fotos</span></div></div>' +
       '<div class="karte" style="margin-top:1rem"><h3>Speicherung</h3><ul><li>Entwurf und Einstellungen: im Browser dieses Geräts.</li><li>„Meine Objekte“: in <b>Supabase</b> (Datenbank-Dienst, Server in Frankfurt) unter einer <b>pseudonymen Kennung</b> (zufällige Nummer statt Name, ohne Login) – nur Objekt- und Finanzierungsdaten mit kurzen Belegstellen aus dem Exposé (max. ca. 120 Zeichen). Jede Kennung sieht nur ihre eigenen Objekte. <b>Automatische Löschung 6 Monate nach der letzten Änderung</b>; vorher jederzeit unter „Meine Daten“.</li><li>Exposé-Text: wird von der App nicht gespeichert, nur kurze Belegstellen (siehe oben). Nach Anbindung der KI kann er kurzzeitig im Make-Ausführungsprotokoll stehen; die Frist wird vor der Live-Anbindung festgelegt und hier genannt.</li><li>KI-Dienst: geplant ist Google Gemini über Make im <b>bezahlten Tarif mit Datenschutz-Zusatz – Eingaben werden nicht zum Training genutzt</b>. Trotzdem geht nur der Exposé-Text an die KI, den du vorher sehen und kürzen kannst – nie Einkommen, Haushalt, Alter, Profil oder Fotos. Seit Version 0.8.0 ist die Live-KI für eigene Exposés angeschlossen; das Beispiel-Exposé nutzt weiter eine vorbereitete Demo-Antwort ohne Senden.</li><li>Rechenregeln: in der Projektdokumentation offengelegt (Formel-Spezifikation, Stand ' + IFP.SPEZ.replace("03 ", "") + ') – alle Werte rechnet die App selbst.</li></ul><p><a href="#daten">Daten exportieren oder löschen</a> · <a href="../datenschutz.html">Datenschutzerklärung</a></p></div>' +
-      '<div class="karte"><h3>Was die KI tut – und was nicht</h3><ul><li>Liest Angaben aus dem Exposé und zeigt die Fundstelle im Originalwortlaut.</li><li>Zeigt fehlende Unterlagen und Widersprüche.</li><li>Erklärt berechnete Kennzahlen und schlägt bearbeitbare Texte vor.</li><li><b>Rechnet nie</b>, erfindet keine fehlenden Werte, Vergleichspreise oder Fundstellen.</li></ul><p class="klein">KI-Inhalte sind gekennzeichnet. Diese Kennzeichnung ist eine Produktentscheidung und keine Bestätigung rechtlicher Konformität.</p></div>' +
+      '<div class="karte"><h3>Was die KI tut – und was nicht</h3><ul><li>Liest Angaben aus dem Exposé und zeigt die Fundstelle im Originalwortlaut.</li><li>Zeigt fehlende Unterlagen und Widersprüche.</li><li>Erklärt berechnete Kennzahlen und schlägt bearbeitbare Texte vor.</li><li><b>Rechnet nie</b>, erfindet keine fehlenden Werte, Vergleichspreise oder Fundstellen.</li></ul>' +
+      '<h3 id="ki-genauigkeit">Wie genau liest die KI?</h3><p class="klein">Gemessen im Projekt (30.11.2026) mit <b>3 Exposés</b> (1 erfundenes, 2 echte): <b>39 von 39 Werten</b> richtig ausgelesen oder richtig als „fehlt“/Widerspruch erkannt, <b>36 von 39 Fundstellen</b> wörtlich im Exposé-Text gefunden (92 %). Das ist eine <b>kleine Stichprobe</b> – bei anderen Exposés (Tabellen, Scans) kann die KI sich irren. Darum prüfst du jeden Wert, und die App gleicht jede Fundstelle selbst mit dem Text ab.</p>' +
+      '<p class="klein">' + fehlerLink("Transparenz-Seite") + '</p><p class="klein">KI-Inhalte sind gekennzeichnet. Diese Kennzeichnung ist eine Produktentscheidung und keine Bestätigung rechtlicher Konformität.</p></div>' +
       '<div class="karte flach"><h3>Haftung</h3><p class="klein">Alle Berechnungen beruhen auf deinen Eingaben und vereinfachten Modellannahmen. Keine Gewähr für Richtigkeit oder Bankzusagen.</p></div>' +
       '<div class="karte flach"><h3>Datenquellen</h3><p class="klein">Bundesland aus der PLZ: feste Liste auf deinem Gerät, erstellt aus dem Paket „german-metadata“ (MIT-Lizenz). Daten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL) und <a href="https://www.govdata.de" target="_blank" rel="noopener">GovData</a> (Datenlizenz Deutschland – Namensnennung 2.0). Keine KI, keine Übertragung.</p></div>';
   };
@@ -1006,7 +1029,7 @@
       objekt: { ort: (o.ort || "") + (o.bundesland ? ", " + o.bundesland : ""), kaufpreis: fw("KP"), wohnflaeche: fw("WFL"), zimmer: fw("ZI"), baujahr: fw("BJ"), kaltmiete: fw("KM"), hausgeld: fw("HG"), hausgeld_nicht_umlagefaehig: fw("HG_nu"), vermietung: fw("VERMIETET"), energie: fw("ENERGIE") },
       finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
       kennzahlen: IFP.ui.kennzahlen(erg).filter(function (k) { return !KI_OHNE[k.id]; }).map(function (k) { return { titel: k.titel, wert: ohneHtml(k.wert), zusatz: ohneHtml(k.unter), ampel: k.ampel ? (AMPELWORT[k.ampel.status] || k.ampel.status) : "ohne Ampel" }; }),
-      gesamturteil: AMPELWORT[erg.gesamt.status] || erg.gesamt.status,
+      gesamturteil: (AMPELWORT[erg.gesamt.status] || erg.gesamt.status) + (erg.gesamt.vorbehalt ? " (unter Vorbehalt, mit Annahme)" : ""),
       markt: ref ? { kaufpreis_m2_referenz: m(ref.kaufpreisM2), miete_m2_referenz: m(ref.mieteM2) } : "keine Referenzwerte hinterlegt",
       eigeneAnnahmen: IFP.eigeneEinstellungen().map(function (e) { return e.text; }),
       offenePunkte: offenePunkte().map(function (p) { return p.text; }),
@@ -1052,7 +1075,7 @@
     return '<div class="karte ki-box"><h3>KI-Einordnung <span class="badge ki">KI-generiert · Google Gemini</span></h3>' +
       (e ? (veraltet ? '<div class="hinweis klein"><b>Veraltet:</b> Seit dieser Einordnung haben sich Werte geändert. Bitte neu erzeugen.</div>' : "") +
         "<p>" + esc(e.text) + "</p>" + (e.punkte && e.punkte.length ? '<p class="klein"><b>Als Nächstes klären:</b></p><ul class="klein">' + e.punkte.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>" : "") +
-        fremdeZahlenHinweis(e.fremdeZahlen) + '<p class="klein zweit">Die KI erklärt nur die Werte, die die App berechnet hat. Keine Finanzberatung. Erzeugt ' + new Date(e.zeit).toLocaleString("de-DE") + ".</p>"
+        fremdeZahlenHinweis(e.fremdeZahlen) + '<p class="klein zweit">Die KI erklärt nur die Werte, die die App berechnet hat. Keine Finanzberatung. Erzeugt ' + new Date(e.zeit).toLocaleString("de-DE") + ". " + fehlerLink("KI-Einordnung, Auswertung") + "</p>"
         : '<p class="klein">Lass dir die Kennzahlen, Ampeln und den Marktvergleich in Klartext erklären. Gesendet werden nur Objekt-, Finanzierungs- und Marktdaten – nie Eigenkapital, Einkommen, Haushalt oder Alter.</p>') +
       '<div class="btn-reihe">' + knopf + "</div></div>";
   }
@@ -1140,7 +1163,7 @@
         if (Z.einstellungen.kiEinwilligung !== true) { gehe("einwilligung"); break; }
         kiStarten(seitenJetzt);
         break; }
-      case "annahme-vorschlag": { var fa = o.felder[el.dataset.feld], wlA = fa.zustand === "leer"; fa.wert = parseFloat(el.dataset.wert); fa.zustand = "annahme"; fa.herkunft = "manuell"; if (!wlA) o.bestaetigt = false; speichern(); toast("Als Annahme eingetragen – Ampeln bleiben grau, bis der Wert belegt ist."); render(); break; }
+      case "annahme-vorschlag": { var fa = o.felder[el.dataset.feld], wlA = fa.zustand === "leer"; fa.wert = parseFloat(el.dataset.wert); fa.zustand = "annahme"; fa.herkunft = "manuell"; if (!wlA) o.bestaetigt = false; speichern(); toast("Als Annahme eingetragen – Urteil gilt „unter Vorbehalt“, bis der Wert belegt ist."); render(); break; }
       case "feld-waehlen": gewaehltesFeld = el.dataset.feld; render(); var m = document.getElementById("detail"); if (m && window.innerWidth < 1100) m.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "kandidat-uebernehmen": {
         // Eigener Wert hat Vorrang, sobald etwas im Feld steht (Rückmeldung Mike 27.11.2026: Radio „Anderen Wert eingeben“ entfällt)
@@ -1186,6 +1209,12 @@
         ff.herkunft = ff.herkunft === "ki" || ff.herkunft === "bestaetigt" ? "korrigiert" : (ff.herkunft || "manuell"); ff.unsicher = false;
         if (!wlF) o.bestaetigt = false;
         speichern(); render(); toast(el.dataset.art === "annahme" ? "Als Annahme eingetragen – die Ampeln dazu bleiben grau, bis der Wert belegt ist." : "Übernommen – der Cashflow ist jetzt berechnet."); break; }
+      case "text-kopieren": {
+        var tq = document.getElementById(el.dataset.quelle); if (!tq) break;
+        var ok2 = function () { toast("Text kopiert."); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tq.value).then(ok2, function () { toast("Kopieren nicht möglich – bitte Text markieren."); });
+        else { tq.classList.remove("sr-only"); tq.removeAttribute("aria-hidden"); tq.select(); try { document.execCommand("copy") ? ok2() : toast("Bitte mit Strg/Cmd + C kopieren."); } catch (e2) { toast("Bitte mit Strg/Cmd + C kopieren."); } }
+        break; }
       case "luecken-kopieren": {
         var ta = document.getElementById("luecken-text");
         var fertig = function () { toast("Text kopiert."); };

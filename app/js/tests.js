@@ -1,4 +1,4 @@
-/* Automatischer Rechentest (C2) – Sollwerte aus 03_Formel-Spezifikation v0.3, Abschnitt 4.
+/* Automatischer Rechentest (C2) – Sollwerte aus 03_Formel-Spezifikation (ab v0.3) Abschnitt 4 plus Grenzfälle aus Paket D–F.
    Toleranz laut US-03 AK 1: ±1 € bzw. ±0,01 Prozentpunkte. */
 (function () {
   "use strict";
@@ -24,9 +24,9 @@
     KP_max: [111600.00, "€"], CF: [-218.51, "€"], GB: [674.21, "€"], BLW: [118150.00, "€"], LTV_Bank: [1.0528, "%"],
     LTV_Markt: [0.8949, "%"], DSCR: [0.65, "x"], Z_ZB: [41937.71, "€"], Z_ges: [78072.67, "€"], VZ_10: [14756.93, "€"],
     H_EK_CF0: [45207.99, "€"], H_KM_CF0: [687.97, "€"], H_KM_DSCR: [794.45, "€"], H_EK_LTV: [6237.30, "€"]
-  }, { CF: "unvollstaendig", DSCR: "unvollstaendig", LTV_BANK: "rot", KP_REF: "gruen", MIETE_REF: "rot", GESAMT: "unvollstaendig" });
+  }, { CF: "unvollstaendig", DSCR: "unvollstaendig", LTV_BANK: "rot", KP_REF: "gruen", MIETE_REF: "rot", GESAMT: "rot", VORBEHALT: "true" });
 
-  fall("T3 Leipzig E3 – Hausgeld bestätigt", T3, [], {}, { CF: "rot", DSCR: "rot", GESAMT: "rot" });
+  fall("T3 Leipzig E3 – Hausgeld bestätigt", T3, [], {}, { CF: "rot", DSCR: "rot", GESAMT: "rot", VORBEHALT: "false" });
 
   fall("Sonderfall Nullzins", { KP: 100000, WFL: 50, KM: 400, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 7000, i: 0, t: 0.02, ZB: 10 }, [],
     { D: [100000, "€"], R: [166.67, "€"], RS_10: [80000, "€"], Z_ZB: [0, "€"], laufzeitJahre: [50, "x"] });
@@ -35,7 +35,7 @@
     { R: [0, "€"] }, { DSCR: "nichtbewertet", EK_KNK: "gruen" });
 
   fall("Sonderfall Miete fehlt", { KP: 100000, WFL: 50, KM: null, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 10000, i: 0.03, t: 0.02, ZB: 10 }, [],
-    {}, { BMR: "unvollstaendig", KPF: "unvollstaendig", CF: "unvollstaendig", GESAMT: "unvollstaendig" });
+    {}, { BMR: "unvollstaendig", KPF: "unvollstaendig", CF: "unvollstaendig", GESAMT: "unvollstaendig", VORBEHALT: "false" });
 
   fall("Sonderfall Tilgung 0 %", { KP: 100000, WFL: 50, KM: 600, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 10000, i: 0.03, t: 0, ZB: 10 }, [],
     { D: [97000, "€"], R: [242.50, "€"], RS_10: [97000, "€"] });
@@ -44,6 +44,12 @@
   var T1H = Object.assign({}, T1, { NE: 4000, BR: 0, WK: 800, ERW: 1, KINDER: 0 });
   fall("Haushalt ohne Bestandsmieten (0.9.2)", T1H, [], { HUE: [1572.28, "€"] });
   fall("Haushalt mit Bestandsmieten 500 €/Monat (0.9.2)", Object.assign({}, T1H, { MB: 500 }), [], { HUE: [1922.28, "€"] });
+
+  // Paket F (Deep-Research 38): Grenzfälle R2–R4
+  fall("R2 Eigenkapital > Gesamtinvestition", Object.assign({}, T1, { EK: 500000 }), [], { VZ_10: [111094.61, "€"] });
+  fall("R3 Leerstand (Kaltmiete 0 bestätigt)", Object.assign({}, T1, { KM: 0 }), [], { BMR: [0, "%"] }, { KPF: "rot", GESAMT: "rot", VORBEHALT: "false" });
+  fall("R4 Zins und Tilgung 0 %", Object.assign({}, T1, { i: 0, t: 0 }), [], { R: [0, "€"] }, { DSCR: "nichtbewertet" });
+  fall("Grenzwert Beleihungsauslauf 80,04 % (R1)", { KP: 100000, WFL: 50, KM: 500, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 38966, i: 0.035, t: 0.02, ZB: 10 }, [], { LTV_Bank: [0.8004, "%"] }, { LTV_BANK: "gelb" });
 
   function ausfuehren() {
     var erg = [];
@@ -57,7 +63,7 @@
         erg.push({ fall: f.name, pruefung: k, soll: soll, ist: ist, ok: ok });
       });
       Object.keys(f.ampeln).forEach(function (k) {
-        var ist = k === "GESAMT" ? r.gesamt.status : (r.ampeln.filter(function (a) { return a.id === k; })[0] || {}).status;
+        var ist = k === "GESAMT" ? r.gesamt.status : k === "VORBEHALT" ? String(!!r.gesamt.vorbehalt) : (r.ampeln.filter(function (a) { return a.id === k; })[0] || {}).status;
         erg.push({ fall: f.name, pruefung: "Ampel " + k, soll: f.ampeln[k], ist: ist, ok: ist === f.ampeln[k] });
       });
     });
@@ -90,6 +96,11 @@
       ].forEach(function (c) { var r = IFP.referenzOrt(c[0], c[1]);
         erg.push({ fall: "Referenzwerte Ort (0.9.1)", pruefung: c[0] + (c[1] ? " (" + c[1] + ")" : ""), soll: c[2] || "keine", ist: r || "keine", ok: r === c[2] }); });
     }
+    // R4/R5: Plausibilität
+    var pl = IFP.plausibel({ i: 0, t: 0, REN: -5000, KM: -10 });
+    erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Zins + Tilgung 0 % → Hinweis", soll: "Hinweis", ist: pl.t ? "Hinweis" : "keiner", ok: !!pl.t });
+    erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Renovierung −5.000 € → Hinweis", soll: "Hinweis", ist: pl.REN ? "Hinweis" : "keiner", ok: !!pl.REN });
+    erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Kaltmiete −10 € → Hinweis", soll: "Hinweis", ist: pl.KM ? "Hinweis" : "keiner", ok: !!pl.KM });
     return erg;
   }
   IFP.tests = { ausfuehren: ausfuehren, faelle: faelle };

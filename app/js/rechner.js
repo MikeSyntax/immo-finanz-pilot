@@ -1,5 +1,5 @@
 /* Immo Finanz Pilot – Rechenkern
-   Setzt 03_Formel-Spezifikation v0.3 um. Die KI rechnet nie – alle Zahlen entstehen hier.
+   Setzt 03_Formel-Spezifikation um (Stand: IFP.SPEZ, derzeit v0.8). Die KI rechnet nie – alle Zahlen entstehen hier.
    Reine Funktionen ohne Bildschirmbezug (Trennung Rechenkern / Darstellung).
 
    Eingaben e: Zahlen oder null (null = Angabe fehlt). Prozentwerte als Dezimalzahl.
@@ -125,6 +125,7 @@
     if (istZahl(W.JKM) && istZahl(e.HG_nu) && istZahl(W.R)) {
       W.DSCR = W.R > 0 ? (W.JKM - e.HG_nu * 12) / (W.R * 12) : null;
       if (W.R === 0) W.DSCR_na = true;
+      if (W.R === 0 && !W.kein_darlehen) W.DSCR_keineRate = true; // R4: Darlehen ohne Rate (Zins und Tilgung 0 %)
     }
     // 36 Stellschrauben (Rückwärtsrechnung, 03 v0.4, freigegeben 24.11.2026): was müsste sich ändern?
     if (istZahl(W.CF) && W.CF < 0 && istZahl(e.i) && istZahl(e.t) && (e.i + e.t) > 0) W.H_EK_CF0 = -W.CF * 12 / (e.i + e.t);
@@ -164,7 +165,8 @@
       W.W_10 = e.KP * Math.pow(1 + a.WS, 10);
       if (cfOk) {
         W.CF_summe10 = cfSumme;
-        W.VZ_10 = W.W_10 - W.RS_10 - e.EK + cfSumme;
+        // R2 (Deep-Research 38): nur das tatsächlich investierte Eigenkapital abziehen (EK > GI → Rest bleibt beim Anleger)
+        W.VZ_10 = W.W_10 - W.RS_10 - Math.min(e.EK, W.GI) + cfSumme;
         W.bruecke = { wert: W.W_10 - e.KP, tilgung: Math.max(W.D, 0) - W.RS_10, cf: cfSumme, nebenkosten: -W.KNK, renovierung: -REN };
       }
       if (istZahl(W.CF) && e.EK > 0) W.EKR = (W.CF * 12 + W.tilgJ1) / e.EK;
@@ -178,7 +180,8 @@
       { id: "EK_KNK", wert: (istZahl(e.EK) && istZahl(W.KNK)) ? (e.EK >= W.KNK) : null, felder: ["EK", "KP", "GrESt", "MAK"], typ: "ja" },
       { id: "BMR", wert: W.BMR, felder: ["KP", "KM"], typ: "%" },
       { id: "CF", wert: W.CF, felder: basisD.concat(["KM", "HG_nu"]), typ: "€" },
-      { id: "KPF", wert: W.KPF, felder: ["KP", "KM"], typ: "x" },
+      // R3 (Deep-Research 38, Entscheidung Mike): Kaltmiete 0 bestätigt (Leerstand) → Kaufpreisfaktor unendlich → rot statt grau
+      { id: "KPF", wert: istZahl(W.KPF) ? W.KPF : (W.JKM === 0 && istZahl(e.KP) ? Infinity : W.KPF), felder: ["KP", "KM"], typ: "x" },
       { id: "HUE", wert: W.HUE, felder: basisD.concat(["KM", "HG_nu", "NE", "BR", "WK", "ERW"]), typ: "€", freiwilligStart: "NE" },
       { id: "RS_RENTE", wert: W.RS_Rente, felder: ["ALT", "RENT"], typ: "€", freiwilligStart: "ALT" },
       { id: "KP_REF", wert: (istZahl(W.KP_m2) && istZahl(e.RP_m2)) ? W.KP_m2 / e.RP_m2 - 1 : null, felder: ["KP", "WFL"], typ: "%", freiwilligStart: "RP_m2" },
@@ -191,7 +194,7 @@
       amp.fehlt = fehltListe(d.felder);
       amp.annahmen = annahmeListe(d.felder);
       if (d.id === "RS_RENTE" && W.RS_Rente_na) { amp.status = "nichtbewertet"; amp.text = "nicht anwendbar"; return amp; }
-      if (d.id === "DSCR" && W.DSCR_na) { amp.status = "nichtbewertet"; amp.text = "kein Darlehen"; return amp; }
+      if (d.id === "DSCR" && W.DSCR_na) { amp.status = "nichtbewertet"; amp.text = W.DSCR_keineRate ? "keine Rate (Zins und Tilgung 0 %)" : "kein Darlehen"; return amp; }
       if (amp.fehlt.length || d.wert === null || d.wert === undefined) { amp.status = "unvollstaendig"; return amp; }
       var v = d.wert, st;
       if (d.typ === "ja") st = v ? "gruen" : "rot";
@@ -222,6 +225,10 @@
     if (pflichtOffen.length && pflichtOffen.every(function (x) { return x.tendenz; })) {
       var alleT = bewertet.map(function (x) { return x.status; }).concat(pflichtOffen.map(function (x) { return x.tendenz; }));
       gesamt.tendenz = alleT.indexOf("rot") >= 0 ? "rot" : alleT.indexOf("gelb") >= 0 ? "gelb" : "gruen";
+      // 0.9.3 (Deep-Research X1, Entscheidung Mike 01.12.2026): Urteil farbig „unter Vorbehalt“ statt grau,
+      // wenn ausschließlich Annahmen (keine fehlenden Werte) das Urteil verhindern. Einzel-Ampeln bleiben grau mit Tendenz.
+      gesamt.status = gesamt.tendenz; gesamt.vorbehalt = true;
+      gesamt.annahmen = pflichtOffen.reduce(function (l, x) { x.annahmen.forEach(function (f) { if (l.indexOf(f) < 0) l.push(f); }); return l; }, []);
     }
 
     return { werte: W, ampeln: ampeln, gesamt: gesamt, hinweise: hinweise };
@@ -238,6 +245,9 @@
     if (istZahl(e.KP) && e.KP <= 0) p.KP = "Kaufpreis muss größer als 0 sein.";
     if (istZahl(e.WFL) && (e.WFL <= 0 || e.WFL > 1000)) p.WFL = "Wohnfläche zwischen 1 und 1.000 m² eingeben.";
     if (istZahl(e.EK) && e.EK < 0) p.EK = "Eigenkapital darf nicht negativ sein.";
+    if (istZahl(e.i) && istZahl(e.t) && e.i === 0 && e.t === 0) p.t = "Zins und Tilgung 0 % – das Darlehen würde nie zurückgezahlt. Bitte prüfen.";
+    // R5 (Deep-Research 38): negative Beträge abfangen (Prüfmaske verhindert sie schon, hier zusätzlich für Finanzierung/Haushalt)
+    ["KM", "HG_nu", "MAK", "REN", "NE", "MB", "BR", "WK"].forEach(function (k) { if (istZahl(e[k]) && e[k] < 0) p[k] = "Darf nicht negativ sein."; });
     return p;
   }
 

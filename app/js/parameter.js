@@ -1,10 +1,10 @@
 /* Immo Finanz Pilot – Parameter, Standardannahmen, Schwellen, Referenzwerte
-   Einzige Quelle aller Standardwerte (C1). Grundlage: 03_Formel-Spezifikation v0.3 (freigegeben 24.11.2026).
+   Einzige Quelle aller Standardwerte (C1). Grundlage: 03_Formel-Spezifikation (aktueller Stand in IFP.SPEZ, zuerst v0.3 vom 24.11.2026).
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.2 (Bank-PDF überarbeitet)";
-IFP.SPEZ = "03 v0.7";
+IFP.VERSION = "0.9.3 (Urteil unter Vorbehalt)";
+IFP.SPEZ = "03 v0.8";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
 IFP.ANNAHMEN_STANDARD = {
@@ -34,8 +34,8 @@ IFP.ANNAHMEN_SPANNE = {
 
 /* Grunderwerbsteuer je Bundesland – Stand der Recherche 24.11.2026 (03 v0.3, Abschnitt 1a) */
 IFP.GREST = {
-  quelle: "Übersicht finanz-tools.de (Stand 2026), abgeglichen mit Dr. Klein (Stand Januar 2026)",
-  stand: "24.11.2026",
+  quelle: "Übersicht finanz-tools.de (Stand 2026), abgeglichen mit Dr. Klein (Stand Januar 2026); am 01.12.2026 erneut mit fünf aktuellen Übersichten (u. a. Stand Oktober 2026) verglichen – alle 16 Sätze unverändert",
+  stand: "01.12.2026",
   laender: [
     ["Baden-Württemberg", 0.050], ["Bayern", 0.035], ["Berlin", 0.060], ["Brandenburg", 0.065],
     ["Bremen", 0.055], ["Hamburg", 0.055], ["Hessen", 0.060], ["Mecklenburg-Vorpommern", 0.060],

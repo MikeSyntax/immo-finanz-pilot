@@ -10,7 +10,7 @@
   --text-2: #4A4A4A;        /* Zweittext, Kontrast ≥ 7:1 auf Weiß */
   --linie: #D9D3C3;
   --gold: #A8841F;          /* nur Icons, Akzente, Schrift ≥ 24 px */
-  --gold-text: #8A6D1F;     /* Links, kleine Goldschrift (AA) */
+  --gold-text: #83671C;     /* Links, kleine Goldschrift (AA; 0.9.3: dunkler, damit auch auf Gelb-Hinweisen ≥ 4,5 : 1) */
   --primaer: #8A6D1F;        /* Buttons gefüllt Gold (Weiß darauf 4,9 : 1) */
   --primaer-hover: #6F5718;
   --primaer-text: #FFFFFF;
@@ -215,6 +215,8 @@ dialog .d-fuss { padding: 0 1.25rem 1.25rem; display: flex; flex-wrap: wrap; gap
 .datenfluss .lokal { border-color: var(--gruen); }
 .onboarding-karte { text-align: center; padding: 2rem 1rem; }
 .onboarding-karte .gross { font-size: 3rem; }
+.onboarding-liste { text-align: left; margin: .75rem 0 1rem; padding-left: 1.1rem; }
+.onboarding-liste li { margin: .45rem 0; }
 .punkte { display: flex; gap: .5rem; justify-content: center; margin: 1rem 0; }
 .punkte span { width: 10px; height: 10px; border-radius: 50%; background: var(--linie); }
 .punkte span.an { background: var(--gold); }

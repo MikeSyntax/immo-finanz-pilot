@@ -1,6 +1,6 @@
 /* Immo Finanz Pilot – Objekt-Präsentation für die Bank als PDF (Phase 5).
    Wird vollständig auf dem Gerät erzeugt (jsPDF, lokal eingebunden). Nichts wird verschickt.
-   Gliederung nach 06 US-06: Kurzfassung · Steckbrief · Finanzierung · Rentabilität · So rechnet die Bank ·
+   Gliederung nach 06 US-06: Kurzfassung · Steckbrief · Finanzierung · Rentabilität · So rechnen Banken ·
    10-Jahres-Entwicklung · Unterlagen · Investor-Kurzprofil (nur wenn ausgefüllt) · Annahmen und Hinweise.
    Helles Logo-Schema (Entscheidung P-9). Bei offenen Punkten: Wasserzeichen und Kopfzeile „Entwurf“ (E5). */
 (function () {
@@ -167,6 +167,7 @@
         S.farbe(FARBE.text); S.y += 5;
       }
       if (gu.kritischText) { S.schrift(9.5, true); S.farbe(FARBE.rot); doc.text(t(gu.kritischText), R, S.y); S.farbe(FARBE.text); S.y += 5; }
+      if (erg.gesamt.vorbehalt) S.absatz("Unter Vorbehalt: Das Urteil beruht auf mindestens einer Annahme (" + erg.gesamt.annahmen.map(function (f) { var d = IFP.FELDER.filter(function (x) { return x.id === f; })[0]; return d ? (/^davon/.test(d.label) ? "Hausgeld – " : "") + d.label : f; }).join(", ") + "). Betroffen: " + erg.gesamt.offen.join(", ") + ". Mit belegtem Wert kann sich das Urteil ändern.", { gr: 9, farbe: FARBE.grau });
       if (erg.gesamt.status === "unvollstaendig") S.absatz("Kein Gesamturteil, solange Pflichtprüfungen offen sind: " + erg.gesamt.offen.join(", ") + "." + (erg.gesamt.tendenz ? " Tendenz mit Annahme: " + { gruen: "gut", gelb: "prüfen", rot: "kritisch" }[erg.gesamt.tendenz] + "." : ""), { gr: 9, farbe: FARBE.grau });
       S.y += 2;
       S.tabelle([{ b: 62 }, { b: 30, rechts: true }, { b: 32 }, { b: S.innen - 124 }],
@@ -183,7 +184,7 @@
           eig.map(function (e2) { return e2.text; }).join(" · ") + "." + (eigWarn ? " Mindestens ein Wert liegt außerhalb der üblichen Spanne oder ist milder als der Standard – die Ampeln können dadurch zu günstig wirken." : ""), eigWarn ? "warnung" : "");
       }
       var hb1 = U.stellschrauben(erg);
-      if (hb1.length) { S.h2("Was müsste sich ändern? (Auszug)"); S.tabelle([{ b: S.innen - 60 }, { b: 60, rechts: true }], hb1.slice(0, 3).map(function (h) { return [h[0], h[1]]; }), { gr: 9 }); S.absatz("Vollständig mit Rechenweg in Kapitel „So rechnet die Bank“.", { gr: 8, farbe: FARBE.grau }); }
+      if (hb1.length) { S.h2("Was müsste sich ändern? (Auszug)"); S.tabelle([{ b: S.innen - 60 }, { b: 60, rechts: true }], hb1.slice(0, 3).map(function (h) { return [h[0], h[1]]; }), { gr: 9 }); S.absatz("Vollständig mit Rechenweg in Kapitel „So rechnen Banken“.", { gr: 8, farbe: FARBE.grau }); }
       var ki = o.kiTexte && o.kiTexte.zusammenfassung;
       if (ki && ki.an && ki.geprueft && ki.text) { S.h2("Zusammenfassung"); S.absatz(ki.text); S.absatz(ki.ki === false ? "Demo-Text, vom Nutzer geprüft." : "KI-Textvorschlag (Google Gemini), vom Nutzer geprüft und übernommen.", { gr: 8, farbe: FARBE.grau }); }
 
@@ -256,15 +257,15 @@
       S.h2("Kennzahlen");
       S.tabelle([{ b: S.innen - 55 }, { b: 55, rechts: true }], [
         ["Nettomietrendite", proz(w.NMR)], ["Bruttomietrendite (Jahreskaltmiete ÷ Kaufpreis, Grundlage der Ampel)", proz(w.BMR)], ["Kaufpreisfaktor", zahl(w.KPF)],
-        ["Beleihungsauslauf / Bank-LTV (Darlehen ÷ Beleihungswert)", proz(w.LTV_Bank, 1)], ["Markt-LTV (Darlehen ÷ Kaufpreis, ohne Ampel)", proz(w.LTV_Markt, 1)],
+        ["Beleihungsauslauf / Bank-LTV (Darlehen ÷ Beleihungswert)", proz(w.LTV_Bank)], ["Markt-LTV (Darlehen ÷ Kaufpreis, ohne Ampel)", proz(w.LTV_Markt)],
         ["Kaufpreis je m²", euro(w.KP_m2)], ["Kaltmiete je m²", euro(w.KM_m2)], ["Nötige Miete je m² für " + proz(a.ZR, 0) + " Zielrendite", euro(w.KM_noetig_m2)],
         ["Maximaler Kaufpreis bei " + proz(a.ZR, 0) + " Zielrendite", euro(w.KP_max, 0)], ["Eigenkapitalrendite Jahr 1 (vereinfacht)", proz(w.EKR)]
       ]);
       S.absatz("Alle Werte vor Steuern. Steuerliche Effekte (AfA, Werbungskosten) sind nicht berücksichtigt.", { gr: 8.5, farbe: FARBE.grau });
 
-      /* ----- Kapitel 5 So rechnet die Bank ----- */
-      S.kapitel(++nr, "So rechnet die Bank");
-      S.absatz("Jede Kennzahl mit Formel, den eingesetzten Zahlen und der Schwelle. Banken rechnen unterschiedlich – die Werte sind Orientierung, keine Zusage.", { gr: 9, farbe: FARBE.grau });
+      /* ----- Kapitel 5 So rechnen Banken ----- */
+      S.kapitel(++nr, "So rechnen Banken");
+      S.absatz("Jede Kennzahl mit Formel, den eingesetzten Zahlen und der Schwelle. Banken rechnen unterschiedlich – die Werte sind Orientierung, keine Zusage. Vereinfachtes Modell: Den Beleihungswert setzt die App als Kaufpreis minus Sicherheitsabschlag an. Banken ermitteln ihn meist über den Ertragswert (Beleihungswertermittlungsverordnung § 4) – deine Bank kann zu anderen Werten kommen.", { gr: 9, farbe: FARBE.grau });
       ks.forEach(function (k) {
         var q = k.ampel; S.platz(28);
         S.schrift(11, true); S.farbe(FARBE.text); doc.text(t(k.titel), R, S.y); var tw = doc.getTextWidth(t(k.titel));
