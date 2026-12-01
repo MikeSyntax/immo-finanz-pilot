@@ -371,7 +371,7 @@
     }).join("");
     var kopf = '<div class="karte"><h3>Kurz zusammengefasst</h3><p class="klein" style="margin:0">' +
       "<b>" + l.angaben.length + "</b> fehlende Angabe" + (l.angaben.length === 1 ? "" : "n") + " · <b>" + (l.fehlt.length + l.erwaehnt.length) + "</b> Unterlagen anfordern (davon " + l.erwaehnt.length + " im Exposé erwähnt) · " +
-      l.optional.length + " nur falls zutreffend · " + n.enthalten + " im Exposé enthalten · " + n.liegtvor + " von dir abgehakt</p>" +
+      l.optional.length + " nur falls zutreffend · " + n.enthalten + " im Exposé gefunden (automatisch abgehakt, bitte prüfen) · " + n.liegtvor + " von dir abgehakt</p>" +
       '<details class="gruppe" style="margin-top:.75rem"><summary>Anfrage zum Kopieren (an Makler, Verwaltung, Notar)</summary><div class="posten">' +
       '<label for="luecken-text" class="klein zweit">Ohne KI erstellt, du kannst den Text vor dem Kopieren ändern.</label><textarea id="luecken-text" rows="10" style="width:100%;font:inherit">' + esc(lueckenText()) + "</textarea>" +
       '<div class="btn-reihe"><button class="btn" data-aktion="luecken-kopieren">Text kopieren</button></div></div></details></div>';
@@ -383,16 +383,19 @@
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="gehe" data-ziel="finanzierung">Weiter zur Finanzierung</button></div>';
   };
 
+  /* 0.9.5 (Fehler Nutzertest 01.12.): Was die KI im Exposé gefunden hat („enthalten“), ist automatisch abgehakt und zählt als vorhanden.
+     Der Nutzer prüft und kann den Haken entfernen – dann gilt die Unterlage als „fehlt“ und landet in der Anfrage (human-in-the-loop). */
+  var VORHANDEN = { enthalten: 1, liegtvor: 1 };
   function unterlagenListe(mitStatus) {
     var s = Z.objekt.unterlagen, fs = Z.objekt.fundstellenUnterlagen || {};
-    var txt = { enthalten: "im Exposé enthalten", erwaehnt: "erwähnt, nicht beigefügt", fehlt: "fehlt", liegtvor: "liegt vor (von dir bestätigt)" };
+    var txt = { enthalten: "im Exposé gefunden – bitte prüfen", erwaehnt: "erwähnt, nicht beigefügt", fehlt: "fehlt", liegtvor: "liegt vor (von dir bestätigt)" };
     return IFP.UNTERLAGEN.map(function (g, gi) {
-      var nG = g.posten.filter(function (p) { return !p.optional; }).length, dG = g.posten.filter(function (p) { return !p.optional && s[p.id] === "liegtvor"; }).length;
+      var nG = g.posten.filter(function (p) { return !p.optional; }).length, dG = g.posten.filter(function (p) { return !p.optional && VORHANDEN[s[p.id]]; }).length;
       return '<details class="gruppe"' + (gi < 2 || !mitStatus ? " open" : "") + "><summary>" + g.gruppe + " · " + esc(g.titel) + ' <span class="klein zweit">(' + dG + "/" + nG + " liegen vor)</span>" + (g.ki ? "" : ' <span class="badge korrigiert">geht nicht an die KI</span>') + '</summary><div class="posten">' + (g.hinweis ? '<p class="hinweis klein" style="margin-top:0">' + esc(g.hinweis) + "</p>" : "") +
         g.posten.map(function (p) {
           var st = s[p.id] || "fehlt";
-          return '<div class="posten-zeile"><label class="checkzeile"><input type="checkbox" data-aktion="unterlage" data-id="' + p.id + '"' + (st === "liegtvor" ? " checked" : "") + '><span><b>' + esc(p.name) + "</b>" +
-            (p.optional && st === "fehlt" ? ' <span class="status">falls zutreffend</span>' : "") + (mitStatus && g.ki && !(p.optional && st === "fehlt") ? ' <span class="status ' + st + '">' + txt[st] + "</span>" : (st === "liegtvor" ? ' <span class="status liegtvor">' + txt.liegtvor + "</span>" : "")) +
+          return '<div class="posten-zeile"><label class="checkzeile"><input type="checkbox" data-aktion="unterlage" data-id="' + p.id + '"' + (VORHANDEN[st] ? " checked" : "") + '><span><b>' + esc(p.name) + "</b>" +
+            (p.optional && st === "fehlt" ? ' <span class="status">falls zutreffend</span>' : "") + (mitStatus && g.ki && !(p.optional && st === "fehlt") ? ' <span class="status ' + st + '">' + txt[st] + "</span>" : (VORHANDEN[st] ? ' <span class="status ' + st + '">' + txt[st] + "</span>" : "")) +
             '<br><span class="klein zweit">Wofür: ' + esc(p.wofuer) + " · Wer liefert: " + esc(p.wer) + "</span>" + (p.konkret ? '<br><span class="klein">Konkret: ' + esc(p.konkret) + "</span>" : "") +
             (fs[p.id] && mitStatus ? '<span class="zitat klein" style="display:block">„' + esc(fs[p.id]) + "“</span>" : "") + "</span></label></div>";
         }).join("") + "</div></details>";
@@ -400,7 +403,7 @@
   }
   V.unterlagen = function () {
     var st = Z.objekt.unterlagen || {}, ges = 0, da = 0;
-    IFP.UNTERLAGEN.forEach(function (g) { g.posten.forEach(function (p) { if (p.optional) return; ges++; if (st[p.id] === "liegtvor") da++; }); });
+    IFP.UNTERLAGEN.forEach(function (g) { g.posten.forEach(function (p) { if (p.optional) return; ges++; if (VORHANDEN[st[p.id]]) da++; }); });
     var pz = ges ? Math.round(da / ges * 100) : 0;
     return "<h2>Alle Unterlagen für Kauf und Finanzierung</h2><p>Diese Übersicht gilt für jedes Objekt – auch ohne Exposé. Erhaltene Unterlagen kannst du abhaken; der Stand wird mit dem Objekt gespeichert.</p>" +
       '<div class="karte flach"><div class="objekt-zeile"><b style="flex:1">' + da + " von " + ges + ' Unterlagen liegen vor</b><span class="klein zweit">ohne „falls zutreffend“</span></div>' +
@@ -1282,7 +1285,7 @@
   document.addEventListener("change", function (ev) {
     var el = ev.target, o = Z.objekt;
     if (el.name === "kand" && el.checked) { var fe = document.getElementById("f-eigen"); if (fe) fe.value = ""; return; }
-    if (el.dataset.aktion === "unterlage") { o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : ((o.unterlagenKI && o.unterlagenKI[el.dataset.id]) || (o.quelle === "demo" && IFP.DEMO_E3.unterlagen[el.dataset.id]) || "fehlt"); speichern(); render(); return; }
+    if (el.dataset.aktion === "unterlage") { var kiSt = (o.unterlagenKI && o.unterlagenKI[el.dataset.id]) || (o.quelle === "demo" && IFP.DEMO_E3.unterlagen[el.dataset.id]) || "fehlt"; o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : (kiSt === "enthalten" ? "fehlt" : kiSt); speichern(); render(); return; }
     if (el.dataset.aktion === "theme") { Z.einstellungen.theme = el.value; speichern(); themeAnwenden(); return; }
     if (el.dataset.aktion === "profil-an") { Z.lokal.profil.aktiv = el.checked; speichern(); return; }
     if (el.dataset.aktion === "ki-text-an" || el.dataset.aktion === "ki-text-geprueft") { var kt = o.kiTexte.zusammenfassung || { text: "" }; kt[el.dataset.aktion === "ki-text-an" ? "an" : "geprueft"] = el.checked; o.kiTexte.zusammenfassung = kt; speichern(); return; }
