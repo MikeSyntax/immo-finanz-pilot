@@ -71,7 +71,7 @@
     var ref = IFP.referenz(o);
     var e = {
       KP: wert("KP"), WFL: wert("WFL"), KM: wert("KM"), HG_nu: wert("HG_nu"), MAK: wert("MAK"), GrESt: grest,
-      REN: fin.REN, EK: fin.EK, i: fin.i, t: fin.t, ZB: fin.ZB, AUS: o.ausstattung,
+      REN: fin.REN, EK: fin.EK, i: fin.i, t: fin.t, RB: fin.RB, ZB: fin.ZB, AUS: o.ausstattung,
       NE: h.NE, MB: h.MB, BR: h.BR, WK: h.WK, ERW: h.ERW, KINDER: h.KINDER, ALT: al.ALT, RENT: al.RENT,
       RP_m2: o.refEigen && IFP.istZahl(o.refEigen.kp) ? o.refEigen.kp : (ref ? ref.kaufpreisM2.wert : null),
       RM_m2: o.refEigen && IFP.istZahl(o.refEigen.miete) ? o.refEigen.miete : (ref ? ref.mieteM2.wert : null)

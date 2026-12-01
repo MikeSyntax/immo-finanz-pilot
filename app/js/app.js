@@ -474,7 +474,8 @@
     var form = '<div class="karte"><h3>Deine Finanzierung</h3><div class="raster-2">' +
       eingabeFeld("EK", "Eigenkapital", fin.EK, "€", ekHilfe, p.EK) +
       eingabeFeld("i", "Sollzins pro Jahr", fin.i, "%", "Aktuellen Zins bei deiner Bank oder einem Vergleichsportal erfragen.", p.i) +
-      eingabeFeld("t", "Anfängliche Tilgung pro Jahr", fin.t, "%", "Üblich sind 2 bis 3 %. Höhere Tilgung = schneller schuldenfrei, aber höhere Rate.", p.t) +
+      eingabeFeld("t", "Anfängliche Tilgung pro Jahr", fin.t, "%", IFP.istZahl(w.t_ausRate) ? "Wird gerade aus der Monatsrate laut Bank berechnet (siehe unten)." : "Üblich sind 2 bis 3 %. Höhere Tilgung = schneller schuldenfrei, aber höhere Rate.", p.t) +
+      eingabeFeld("RB", "Monatsrate laut Bank (optional)", fin.RB, "€", IFP.istZahl(w.t_ausRate) ? "Tilgung daraus genau berechnet: <b>" + zahl(w.t_ausRate * 100, 4) + " %</b>. Solange hier eine Rate steht, gilt sie statt der Tilgung oben." : "Nur Zins + Tilgung, ohne Gebühren. Banken runden die Tilgung im Angebot – mit der Rate rechnet die App genauer.", w.RB_zuNiedrig ? "Die Rate deckt nicht einmal die Zinsen – bitte prüfen." : (IFP.istZahl(fin.RB) && fin.RB < 0 ? "Darf nicht negativ sein." : null)) +
       eingabeFeld("ZB", "Zinsbindung", fin.ZB, "Jahre", "So lange bleibt der Zins fest.", p.ZB) +
       eingabeFeld("REN", "Renovierungskosten (optional)", fin.REN, "€", "Leer = keine Renovierung eingeplant.", p.REN) + "</div>" +
       '<details class="gruppe"><summary>Erweitert: Alter und Rente (freiwillig)</summary><div class="posten"><div class="raster-2">' +
@@ -1027,7 +1028,7 @@
     var m = function (r) { return r ? { wert: euro(r.wert) + "/m²", beschreibung: r.text, quelle: r.quelle, stand: r.stand } : null; };
     return {
       objekt: { ort: (o.ort || "") + (o.bundesland ? ", " + o.bundesland : ""), kaufpreis: fw("KP"), wohnflaeche: fw("WFL"), zimmer: fw("ZI"), baujahr: fw("BJ"), kaltmiete: fw("KM"), hausgeld: fw("HG"), hausgeld_nicht_umlagefaehig: fw("HG_nu"), vermietung: fw("VERMIETET"), energie: fw("ENERGIE") },
-      finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
+      finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(IFP.istZahl(w.t_ausRate) ? w.t_ausRate : x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
       kennzahlen: IFP.ui.kennzahlen(erg).filter(function (k) { return !KI_OHNE[k.id]; }).map(function (k) { return { titel: k.titel, wert: ohneHtml(k.wert), zusatz: ohneHtml(k.unter), ampel: k.ampel ? (AMPELWORT[k.ampel.status] || k.ampel.status) : "ohne Ampel" }; }),
       gesamturteil: (AMPELWORT[erg.gesamt.status] || erg.gesamt.status) + (erg.gesamt.vorbehalt ? " (unter Vorbehalt, mit Annahme)" : ""),
       markt: ref ? { kaufpreis_m2_referenz: m(ref.kaufpreisM2), miete_m2_referenz: m(ref.mieteM2) } : "keine Referenzwerte hinterlegt",

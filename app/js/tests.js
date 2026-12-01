@@ -51,6 +51,19 @@
   fall("R4 Zins und Tilgung 0 %", Object.assign({}, T1, { i: 0, t: 0 }), [], { R: [0, "€"] }, { DSCR: "nichtbewertet" });
   fall("Grenzwert Beleihungsauslauf 80,04 % (R1)", { KP: 100000, WFL: 50, KM: 500, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 38966, i: 0.035, t: 0.02, ZB: 10 }, [], { LTV_Bank: [0.8004, "%"] }, { LTV_BANK: "gelb" });
 
+  // T2 (echter Bank-Tilgungsplan, Abgleich `40`, 01.12.2026): Darlehen 215.000 €, 3,49 %, Rate Zins + Tilgung 1.248,80 €.
+  // Toleranz (Entscheidung Mike): Rate ±1 €, Restschuld/Zinsen ±0,1 % (max. 250 €) – Rest erklärt durch Bankkonventionen (29-Tage-Erstperiode, Stichtagszins).
+  var T2 = { KP: 250000, WFL: 70, KM: 900, HG_nu: 80, MAK: 0, GrESt: 0.05, REN: 0, EK: 52500, i: 0.0349, t: 0.0348, ZB: 10 };
+  var T2_BANK = { R: 1248.80, RS_ZB: 125598.20, Z_ZB: 60454.20, laufzeitJahre: 239 / 12 };
+  function t2Pruefen(erg, name, e) {
+    var w = IFP.rechne(e, []).werte;
+    [["R", 1], ["RS_ZB", Math.min(250, T2_BANK.RS_ZB * 0.001)], ["Z_ZB", Math.min(250, T2_BANK.Z_ZB * 0.001)], ["laufzeitJahre", 0.1]].forEach(function (q) {
+      var ist = w[q[0]], soll = T2_BANK[q[0]];
+      erg.push({ fall: name, pruefung: q[0] + " (Toleranz ±" + (Math.round(q[1] * 100) / 100) + ")", soll: Math.round(soll * 100) / 100, ist: ist, ok: IFP.istZahl(ist) && Math.abs(ist - soll) <= q[1] + 1e-9 });
+    });
+    return w;
+  }
+
   function ausfuehren() {
     var erg = [];
     faelle.forEach(function (f) {
@@ -96,6 +109,12 @@
       ].forEach(function (c) { var r = IFP.referenzOrt(c[0], c[1]);
         erg.push({ fall: "Referenzwerte Ort (0.9.1)", pruefung: c[0] + (c[1] ? " (" + c[1] + ")" : ""), soll: c[2] || "keine", ist: r || "keine", ok: r === c[2] }); });
     }
+    // T2: echter Bankplan – einmal mit Tilgung 3,48 %, einmal mit „Monatsrate laut Bank“ (Formel 5a)
+    t2Pruefen(erg, "T2 echter Bankplan – Tilgung 3,48 %", T2);
+    var w2 = t2Pruefen(erg, "T2 echter Bankplan – Monatsrate laut Bank 1.248,80 €", Object.assign({}, T2, { t: 0.02, RB: 1248.80 }));
+    erg.push({ fall: "T2 echter Bankplan – Monatsrate laut Bank 1.248,80 €", pruefung: "Tilgung aus Rate = 3,4800 %", soll: 0.0348, ist: w2.t_ausRate, ok: IFP.istZahl(w2.t_ausRate) && Math.abs(w2.t_ausRate - 0.0348) < 0.000001 });
+    var w3 = IFP.rechne(Object.assign({}, T2, { RB: 500 }), []).werte;
+    erg.push({ fall: "T2 echter Bankplan – Rate unter den Zinsen", pruefung: "Rate 500 € → keine Tilgung daraus", soll: "Hinweis", ist: w3.RB_zuNiedrig ? "Hinweis" : "keiner", ok: !!w3.RB_zuNiedrig && Math.abs(w3.R - 1248.79) < 0.01 });
     // R4/R5: Plausibilität
     var pl = IFP.plausibel({ i: 0, t: 0, REN: -5000, KM: -10 });
     erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Zins + Tilgung 0 % → Hinweis", soll: "Hinweis", ist: pl.t ? "Hinweis" : "keiner", ok: !!pl.t });

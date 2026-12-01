@@ -87,6 +87,13 @@
 
     // B. Darlehen
     var dl = null;
+    // Formel 5a (T2-Abgleich `40`, 01.12.2026): Monatsrate laut Bank (Zins + Tilgung) → anfängliche Tilgung genau zurückrechnen.
+    // Banken runden die Tilgung im Angebot (z. B. 3,49 % statt 3,4800 %); mit der Rate stimmt die Rechnung genauer.
+    if (istZahl(e.RB) && e.RB > 0 && istZahl(W.D) && W.D > 0 && istZahl(e.i)) {
+      var tAusRate = e.RB * 12 / W.D - e.i;
+      if (tAusRate > 0) { W.t_ausRate = tAusRate; e = Object.assign({}, e, { t: tAusRate }); }
+      else { W.RB_zuNiedrig = true; hinweise.push("Die Monatsrate laut Bank deckt nicht einmal die Zinsen – die Tilgung wird nicht daraus berechnet."); }
+    }
     if (istZahl(W.D) && istZahl(e.i) && istZahl(e.t) && istZahl(e.ZB)) {
       if (W.D <= 0) {
         hinweise.push("Eigenkapital übersteigt die Gesamtinvestition – es wird kein Darlehen benötigt.");

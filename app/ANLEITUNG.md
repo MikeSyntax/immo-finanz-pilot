@@ -1,6 +1,6 @@
-# Immo Finanz Pilot – Prototyp (Stand 01.12.2026, App 0.9.3)
+# Immo Finanz Pilot – Prototyp (Stand 01.12.2026, App 0.9.4)
 
-> **Aktueller Stand:** Live-KI über Make + Gemini (bezahlt) ist eingebunden (Auslesen, KI-Einordnung, Bank-Text), PDF-Präsentation fertig, Rechenkern nach `03` v0.8 mit 143 automatischen Prüfungen. Die Abschnitte unten beschreiben den ursprünglichen Testablauf vom 24.11.2026; Erwartungswerte ab 0.9.3: Gesamt „kritisch – unter Vorbehalt“ (statt „unvollständig“), Beleihungsauslauf 105,28 %. Änderungsverlauf: `31_Aenderungsplan_Nutzertest.md`.
+> **Aktueller Stand:** Live-KI über Make + Gemini (bezahlt) ist eingebunden (Auslesen, KI-Einordnung, Bank-Text), PDF-Präsentation fertig, Rechenkern nach `03` v0.9 mit 153 automatischen Prüfungen (inkl. T2 echter Bank-Tilgungsplan). Die Abschnitte unten beschreiben den ursprünglichen Testablauf vom 24.11.2026; Erwartungswerte ab 0.9.3: Gesamt „kritisch – unter Vorbehalt“ (statt „unvollständig“), Beleihungsauslauf 105,28 %. Änderungsverlauf: `31_Aenderungsplan_Nutzertest.md`.
 
 ## Starten (lokal, ohne Installation)
 1. Ordner `immo-finanz-pilot/app/` öffnen.

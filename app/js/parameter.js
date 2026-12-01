@@ -3,7 +3,7 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.3 (Urteil unter Vorbehalt)";
+IFP.VERSION = "0.9.4 (Bankplan-Abgleich T2)";
 IFP.SPEZ = "03 v0.8";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
