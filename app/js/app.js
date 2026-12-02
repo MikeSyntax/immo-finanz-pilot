@@ -31,7 +31,7 @@
     einwilligung: { titel: "KI-Auslesen: deine Zustimmung", nav: "pruefen" },
     import: { titel: "Exposé erfassen", nav: "pruefen", zurueck: "start" },
     pruefen: { titel: "Werte prüfen", nav: "pruefen", zurueck: "import" },
-    luecken: { titel: "Lücken- & Unterlagen-Check", nav: "pruefen", zurueck: "pruefen" },
+    luecken: { titel: "Lücken und Klärungsbedarf", nav: "pruefen", zurueck: "pruefen" },
     finanzierung: { titel: "Finanzierung", nav: "pruefen", zurueck: "luecken" },
     auswertung: { titel: "Auswertung", nav: "pruefen", zurueck: "finanzierung" },
     bank: { titel: "So rechnen Banken", nav: "pruefen", zurueck: "auswertung" },
@@ -133,8 +133,8 @@
     return (hatEntwurf ? '<div class="hinweis"><b>Angefangenes Objekt:</b> ' + esc(Z.objekt.adresse || Z.objekt.ort || "ohne Namen") + ' <button class="btn link" data-aktion="weiter-entwurf">Weitermachen</button> <button class="btn link" data-aktion="neu">Neu beginnen</button></div>' : "") +
       "<h2>Objekt prüfen</h2><p>Wie möchtest du starten?</p>" +
       '<div class="start-optionen">' +
-      '<button class="start-option empfohlen" data-aktion="start-beispiel"><b>Mit Beispiel-Exposé testen</b><span class="klein">Fiktive Wohnung in Leipzig – ohne eigenen Upload. Empfohlen zum Kennenlernen.</span></button>' +
-      '<button class="start-option" data-aktion="start-eigenes"><b>Eigenes Exposé (PDF oder Text)</b><span class="klein">Die KI liest die Angaben aus, du prüfst sie.</span></button>' +
+      '<button class="start-option" data-aktion="start-beispiel"><b>Mit Beispiel-Exposé testen</b><span class="klein">Fiktive Wohnung in Leipzig – ohne eigenen Upload. Empfohlen zum Kennenlernen.</span></button>' +
+      '<button class="start-option empfohlen" data-aktion="start-eigenes"><b>Eigenes Exposé (PDF oder Text)</b><span class="klein">Die KI liest die Angaben aus, du prüfst sie.</span></button>' +
       '<button class="start-option" data-aktion="start-manuell"><b>Ohne KI – Werte selbst eingeben</b><span class="klein">Alle Funktionen außer dem Auslesen.</span></button></div>' +
       '<div class="karte flach" style="margin-top:1.5rem"><h3>Unabhängig vom Exposé</h3><p class="klein">Die vollständige Liste aller Unterlagen für Kauf und Finanzierung findest du jederzeit unter <a href="#unterlagen">Unterlagen</a>.</p>' +
       '<p class="klein zweit">Vermittelt nichts · verkauft nichts · KI rechnet nie · keine Finanzberatung. <a href="#transparenz">Wie die App funktioniert</a></p></div>';
@@ -158,18 +158,18 @@
     if (iz.phase === "lesen") return '<div class="karte"><h2>PDF wird auf deinem Gerät gelesen …</h2><p aria-live="polite">Seite ' + iz.fortschritt + " von " + (iz.seitenAnzahl || "?") + '</p><div class="fortschritt"><div style="width:' + (iz.seitenAnzahl ? iz.fortschritt / iz.seitenAnzahl * 100 : 10) + '%"></div></div><p class="klein zweit">Dabei wird nichts gesendet.</p></div>';
     if (iz.phase === "bereit" && sz.exposeSeiten) {
       var beispiel = IFP.istBeispielExpose(sz.exposeSeiten);
-      return '<div class="karte"><div class="objekt-zeile"><h2 style="flex:1;margin:0">Text bereit</h2>' + (beispiel ? '<span class="badge demo">Beispiel-Exposé erkannt</span>' : "") + "</div>" +
+      return '<div class="karte"><div class="objekt-zeile"><h2 style="flex:1;margin:0">Text auf Datenschutz prüfen</h2>' + (beispiel ? '<span class="badge demo">Beispiel-Exposé erkannt</span>' : "") + "</div>" +
         '<p class="klein">' + esc(sz.exposeName || "Eingefügter Text") + " · " + sz.exposeSeiten.length + " Seite(n) · " + zahl(sz.exposeSeiten.join("").length, 0) + " Zeichen. Der Text bleibt nur in dieser Sitzung und wird nicht gespeichert.</p>" + schwaerzen +
-        '<div class="feld"><label for="exp-bearbeiten">Dieser Text würde an Make und den KI-Dienst gesendet</label><textarea id="exp-bearbeiten" data-bereich="exptext" style="min-height:220px">' + esc(sz.exposeSeiten.map(function (t, i) { return "[Seite " + (i + 1) + "]\n" + t.trim(); }).join("\n\n")) + "</textarea></div>" +
-        '<div class="btn-reihe"><button class="btn primaer" data-aktion="auslesen">Auslesen</button><button class="btn" data-aktion="import-neu">Anderes Exposé</button><button class="btn link" data-aktion="start-manuell-text">Ohne KI selbst eingeben</button></div>' +
-        (beispiel ? '<p class="klein zweit">Für das Beispiel-Exposé nutzt die App eine vorbereitete Demo-Antwort – ohne Senden, ohne Kosten. Jede Fundstelle wird trotzdem auf deinem Gerät gegen diesen Text geprüft.</p>' : '<p class="klein zweit">„Auslesen“ sendet den Text oben an Make und Google Gemini (dauert meist 10–30 Sekunden). Danach prüfst du jeden Wert selbst.</p>') + '<div id="import-status" aria-live="polite"></div></div>';
+        '<div class="feld"><label for="exp-bearbeiten">Text aus deinem Exposé (du kannst ihn bearbeiten)</label><textarea id="exp-bearbeiten" data-bereich="exptext" style="min-height:220px">' + esc(sz.exposeSeiten.map(function (t, i) { return "[Seite " + (i + 1) + "]\n" + t.trim(); }).join("\n\n")) + "</textarea></div>" +
+        '<div class="btn-reihe"><button class="btn primaer" data-aktion="auslesen">Geprüft – senden</button><button class="btn" data-aktion="import-neu">Anderes Exposé importieren</button></div>' +
+        (beispiel ? '<p class="klein zweit">Für das Beispiel-Exposé nutzt die App eine vorbereitete Demo-Antwort – ohne Senden, ohne Kosten. Jede Fundstelle wird trotzdem auf deinem Gerät gegen diesen Text geprüft.</p>' : '<p class="klein zweit">Text wird zur Verarbeitung an die KI gesendet.</p>') + '<div id="import-status" aria-live="polite"></div></div>';
     }
     var fehler = iz.fehler ? '<div class="hinweis fehler" role="alert"><b>Das hat nicht geklappt:</b> ' + esc(iz.fehler) + '<div class="btn-reihe"><button class="btn" data-aktion="import-neu">Nochmal versuchen</button>' + (/eingescannt/.test(iz.fehler) ? '<button class="btn" data-aktion="import-ansicht" data-wert="text">Text stattdessen einfügen</button>' : "") + '<button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>' : "";
     /* 30.11.2026 (Rückmeldung Mike): keine Reiter mehr, die wie Knöpfe aussehen – ein Hauptknopf „PDF auswählen“, Text einfügen als Link */
     var pdfWahl = '<h2 style="margin-top:0">Exposé hinzufügen</h2>' +
       '<div class="datei-wahl"><input id="pdf-datei" class="sr-only" type="file" accept="application/pdf,.pdf" data-aktion="pdf-gewaehlt"><label for="pdf-datei" class="btn primaer">PDF auswählen</label>' +
       (IFP.sitzung.exposeName ? '<span class="klein zweit">' + esc(IFP.sitzung.exposeName) + "</span>" : "") + "</div>" +
-      '<p class="klein zweit" style="margin:.5rem 0 0">Bis 10 MB. Das PDF wird auf deinem Gerät in Text umgewandelt. Erst wenn du „Auslesen“ tippst, wird der Text gesendet.</p>' +
+      '<p class="klein zweit" style="margin:.5rem 0 0">Bis 10 MB. Das PDF wird auf deinem Gerät in Text umgewandelt. Erst wenn du „Geprüft – senden“ tippst, wird der Text gesendet.</p>' +
       '<p style="margin:1rem 0 0"><button class="btn link" data-aktion="import-ansicht" data-wert="text">Oder Text einfügen (z. B. aus einer E-Mail)</button></p>';
     var textWahl = '<h2 style="margin-top:0">Exposé-Text einfügen</h2><div class="feld"><label for="exp-text">Exposé-Text</label><textarea id="exp-text" placeholder="Text aus dem Exposé hier einfügen …"></textarea></div>' +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="text-uebernehmen">Text übernehmen</button><button class="btn link" data-aktion="import-ansicht" data-wert="pdf">Doch lieber ein PDF auswählen</button></div>';
@@ -366,7 +366,7 @@
     var w = (o.warnungen || []).map(function (x) {
       var f = x.feld && o.felder[x.feld], d = x.feld && IFP.FELDER.filter(function (q) { return q.id === x.feld; })[0];
       var geklaert = f && f.zustand === "wert" && (!f.kandidaten || f.geklaert);
-      return '<div class="hinweis warnung"><b>Achtung: Das bewertet die Bank evtl. anders – ' + esc(x.titel) + '</b> ' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Hinweis</span>' : '<span class="badge ki">KI-Hinweis</span>') + '<div class="zitat">„' + esc(x.zitat) + "“</div><span class=\"klein\">" + esc(x.erklaerung) + (o.quelle === "demo" ? "" : " <i>(Erklärung: KI-Textvorschlag, Google Gemini)</i>") + "</span>" +
+      return '<div class="hinweis warnung"><b>Achtung – ' + esc(x.titel) + '</b> ' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Hinweis</span>' : '<span class="badge ki">KI-Hinweis</span>') + '<div class="zitat">„' + esc(x.zitat) + "“</div><span class=\"klein\">" + esc(x.erklaerung) + (o.quelle === "demo" ? "" : " <i>(Erklärung: KI-Textvorschlag, Google Gemini)</i>") + "</span>" +
         (geklaert ? '<p class="klein" style="margin:.5rem 0 0"><b>Von dir geklärt:</b> ' + esc(d.label) + " = " + (d.id === "KP" ? euro(f.wert, 0) : feldWertText(d, f)) + ". Lass dir den Wert vor dem Bankgespräch schriftlich bestätigen.</p>" : "") + "</div>";
     }).join("");
     var kopf = '<div class="karte"><h3>Kurz zusammengefasst</h3><p class="klein" style="margin:0">' +
@@ -379,7 +379,7 @@
         var f = o.felder[d.id]; return "<li><b>" + esc(d.label) + "</b> – " + (f.zustand === "annahme" ? "als Annahme eingetragen (" + feldWertText(d, f) + ")" : "fehlt") +
           ' <button class="btn link" data-aktion="feld-oeffnen" data-feld="' + d.id + '">' + (f.zustand === "annahme" ? "ändern" : "eintragen") + "</button></li>"; }).join("") +
         '</ul><p class="klein">Die App setzt dafür keinen Standardwert ein. Betroffene Ampeln bleiben grau, bis die Angabe belegt ist.</p></div>' : "";
-    return "<h2>Was fehlt noch?</h2>" + w + kopf + angabenHTML + unterlagenListe(true) +
+    return "<h2>Lücken und Klärungsbedarf</h2>" + w + kopf + angabenHTML + unterlagenListe(true) +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="gehe" data-ziel="finanzierung">Weiter zur Finanzierung</button></div>';
   };
 
@@ -429,6 +429,8 @@
   }
 
   /* Rechenweg als Tabelle: Zeilen [Zeichen, Text, Betrag, fett?] – Beträge rechtsbündig, auch auf dem Handy lesbar */
+  /* Ohne KI weiter, Exposé-Text bleibt zum Nachschlagen (0.9.6: Link auf der Text-Seite entfernt, Weg bleibt im KI-Fehlerdialog) */
+  function manuellMitText() { var seitenBehalten = IFP.sitzung.exposeSeiten; IFP.neuesObjekt(); var om = Z.objekt; om.quelle = "manuell"; IFP.FELDER.forEach(function (d) { om.felder[d.id].herkunft = "manuell"; }); IFP.sitzung.exposeSeiten = seitenBehalten; gewaehltesFeld = "KP"; speichern(); gehe("pruefen"); }
   function rechenTabelle(zeilen, titel) {
     return '<table class="rw-tab"><caption class="sr-only">' + esc(titel) + "</caption><tbody>" + zeilen.map(function (z) {
       if (z === "-") return '<tr class="trenn"><td colspan="3"></td></tr>';
@@ -636,7 +638,7 @@
     var kacheln = '<h3 class="gruppen-titel">Das prüft die Bank <span class="klein zweit">(fließt ins Gesamturteil ein)</span></h3><div class="kacheln">' + ks.filter(istPflicht).map(kachel).join("") + "</div>" +
       '<h3 class="gruppen-titel">Zusätzlich für dich <span class="klein zweit">(Marktvergleich, freiwillige Angaben)</span></h3><div class="kacheln">' + ks.filter(function (k) { return !istPflicht(k); }).map(kachel).join("") + "</div>";
     var hb = stellschrauben(erg);
-    var hebel = hb.length ? '<div class="karte"><h3>Was müsste sich ändern?</h3><p class="klein zweit">Jede Zeile für sich gerechnet, die anderen Werte bleiben gleich. Hilft beim Verhandeln und im Bankgespräch.</p>' +
+    var hebel = hb.length ? '<div class="karte hebel-karte"><h3>Was müsste sich ändern?</h3><p class="klein zweit">Jede Zeile für sich gerechnet, die anderen Werte bleiben gleich. Hilft beim Verhandeln und im Bankgespräch.</p>' +
       rechenTabelle(hb.map(function (h) { return ["", esc(h[0]), h[1]]; }), "Stellschrauben") +
       (Z.objekt.felder.HG_nu && Z.objekt.felder.HG_nu.zustand === "annahme" ? '<p class="klein"><span class="badge annahme">Annahme</span> Gerechnet mit dem geschätzten nicht umlagefähigen Hausgeld.</p>' : "") + "</div>" : "";
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Auswertung</h2><span class="klein zweit">Stand ' + new Date().toLocaleDateString("de-DE") + "</span></div>" +
@@ -1120,10 +1122,10 @@
       gehe("pruefen");
     }).catch(function (e) {
       clearInterval(uhr); kiLaeuft = false;
-      if (btn) { btn.disabled = false; btn.textContent = "Auslesen"; }
+      if (btn) { btn.disabled = false; btn.textContent = "Geprüft – senden"; }
       kiStatus("");
       dialog("Auslesen hat nicht geklappt", "<p>" + esc(e.message || "Unbekannter Fehler.") + "</p><p>Du kannst es nochmal versuchen oder die Werte selbst eingeben – der Exposé-Text bleibt zum Nachsehen geöffnet.</p>" + (e.code ? '<p class="klein zweit">Fehlercode: ' + esc(e.code) + "</p>" : ""),
-        [{ text: "Nochmal versuchen", primaer: true, aktion: function () { kiStarten(seiten); } }, { text: "Selbst eingeben", aktion: function () { var b = document.querySelector('[data-aktion="start-manuell-text"]'); if (b) b.click(); } }, { text: "Abbrechen" }]);
+        [{ text: "Nochmal versuchen", primaer: true, aktion: function () { kiStarten(seiten); } }, { text: "Selbst eingeben", aktion: manuellMitText }, { text: "Abbrechen" }]);
     });
   }
 
@@ -1154,7 +1156,7 @@
         var tx = (document.getElementById("exp-text") || {}).value || "";
         if (tx.replace(/\s/g, "").length < 100) { toast("Bitte mindestens ein paar Zeilen Exposé-Text einfügen."); break; }
         IFP.sitzung.exposeSeiten = [tx]; IFP.sitzung.exposeName = "Eingefügter Text"; importZustand = { phase: "bereit" }; render(); break; }
-      case "start-manuell-text": { var seitenBehalten = IFP.sitzung.exposeSeiten; IFP.neuesObjekt(); var om = Z.objekt; om.quelle = "manuell"; IFP.FELDER.forEach(function (d) { om.felder[d.id].herkunft = "manuell"; }); IFP.sitzung.exposeSeiten = seitenBehalten; gewaehltesFeld = "KP"; speichern(); gehe("pruefen"); break; }
+      case "start-manuell-text": manuellMitText(); break;
       case "start-eigenes": gehe(Z.einstellungen.kiEinwilligung === null ? "einwilligung" : "import"); break;
       case "start-manuell": IFP.neuesObjekt(); o = Z.objekt; o.quelle = "manuell"; IFP.FELDER.forEach(function (d) { o.felder[d.id].herkunft = "manuell"; }); gewaehltesFeld = "KP"; speichern(); gehe("pruefen"); break;
       case "ki-ja": Z.einstellungen.kiEinwilligung = true; speichern(); gehe("import"); break;

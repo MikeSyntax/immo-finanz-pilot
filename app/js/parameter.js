@@ -3,7 +3,7 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.5 (Exposé-Unterlagen automatisch abgehakt)";
+IFP.VERSION = "0.9.6 (Texte und Hervorhebungen, Paket G)";
 IFP.SPEZ = "03 v0.8";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
