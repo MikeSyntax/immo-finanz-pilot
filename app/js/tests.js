@@ -31,6 +31,12 @@
   fall("Sonderfall Nullzins", { KP: 100000, WFL: 50, KM: 400, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 7000, i: 0, t: 0.02, ZB: 10 }, [],
     { D: [100000, "€"], R: [166.67, "€"], RS_10: [80000, "€"], Z_ZB: [0, "€"], laufzeitJahre: [50, "x"] });
 
+  // 0.9.7 (Paket G5, Formel 5b): Laufzeit vorgeben → nötige Tilgung; Sollwerte unabhängig nachgerechnet (Annuitätenformel, Python)
+  fall("Laufzeit-Vorgabe 20 Jahre (Formel 5b, T1)", Object.assign({}, T1, { TM: "laufzeit", LZ: 20 }), [],
+    { R: [1407.90, "€"], t_ausLaufzeit: [0.0335, "%"], RS_10: [140372.21, "€"], laufzeitJahre: [20.00, "x"], Z_ges: [101470.03, "€"] });
+  fall("Laufzeit-Vorgabe 25 Jahre bei Nullzins (Formel 5b)", { KP: 100000, WFL: 50, KM: 400, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 7000, i: 0, t: 0.02, TM: "laufzeit", LZ: 25, ZB: 10 }, [],
+    { D: [100000, "€"], R: [333.33, "€"], t_ausLaufzeit: [0.04, "%"], laufzeitJahre: [25, "x"] });
+
   fall("Sonderfall Eigenkapital deckt alles", { KP: 100000, WFL: 50, KM: 400, HG_nu: 50, MAK: 0, GrESt: 0.05, REN: 0, EK: 200000, i: 0.03, t: 0.02, ZB: 10 }, [],
     { R: [0, "€"] }, { DSCR: "nichtbewertet", EK_KNK: "gruen" });
 
@@ -115,6 +121,15 @@
     erg.push({ fall: "T2 echter Bankplan – Monatsrate laut Bank 1.248,80 €", pruefung: "Tilgung aus Rate = 3,4800 %", soll: 0.0348, ist: w2.t_ausRate, ok: IFP.istZahl(w2.t_ausRate) && Math.abs(w2.t_ausRate - 0.0348) < 0.000001 });
     var w3 = IFP.rechne(Object.assign({}, T2, { RB: 500 }), []).werte;
     erg.push({ fall: "T2 echter Bankplan – Rate unter den Zinsen", pruefung: "Rate 500 € → keine Tilgung daraus", soll: "Hinweis", ist: w3.RB_zuNiedrig ? "Hinweis" : "keiner", ok: !!w3.RB_zuNiedrig && Math.abs(w3.R - 1248.79) < 0.01 });
+    // 0.9.7: Laufzeit-Vorgabe – Grenzfälle
+    var wL1 = IFP.rechne(Object.assign({}, T1, { TM: "laufzeit", LZ: null }), []).werte;
+    erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Laufzeit leer → keine Rate", soll: "keine Rate", ist: IFP.istZahl(wL1.R) ? "Rate " + wL1.R : "keine Rate", ok: !IFP.istZahl(wL1.R) });
+    var wL2 = IFP.rechne(Object.assign({}, T2, { TM: "laufzeit", LZ: 20, RB: 1248.80 }), []).werte;
+    erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Monatsrate laut Bank hat Vorrang", soll: "Tilgung 3,4800 % + Hinweis", ist: (IFP.istZahl(wL2.t_ausRate) ? (wL2.t_ausRate * 100).toFixed(4) + " %" : "–") + (wL2.LZ_ueberschrieben ? " + Hinweis" : ""), ok: Math.abs(wL2.t_ausRate - 0.0348) < 1e-6 && !!wL2.LZ_ueberschrieben && Math.abs(wL2.t_eff - 0.0348) < 1e-6 });
+    var wL3 = IFP.rechne(Object.assign({}, T1, { TM: "tilgung", LZ: 20 }), []).werte;
+    erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Modus Tilgung ignoriert gespeicherte Laufzeit", soll: 1142.72, ist: wL3.R, ok: Math.abs(wL3.R - 1142.72) < 0.01 });
+    var plL = IFP.plausibel({ TM: "laufzeit", LZ: 60 });
+    erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Laufzeit 60 Jahre → Hinweis", soll: "Hinweis", ist: plL.LZ ? "Hinweis" : "keiner", ok: !!plL.LZ });
     // R4/R5: Plausibilität
     var pl = IFP.plausibel({ i: 0, t: 0, REN: -5000, KM: -10 });
     erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Zins + Tilgung 0 % → Hinweis", soll: "Hinweis", ist: pl.t ? "Hinweis" : "keiner", ok: !!pl.t });

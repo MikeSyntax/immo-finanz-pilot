@@ -479,8 +479,12 @@
     var form = '<div class="karte"><h3>Deine Finanzierung</h3><div class="raster-2">' +
       eingabeFeld("EK", "Eigenkapital", fin.EK, "€", ekHilfe, p.EK) +
       eingabeFeld("i", "Sollzins pro Jahr", fin.i, "%", "Aktuellen Zins bei deiner Bank oder einem Vergleichsportal erfragen.", p.i) +
-      eingabeFeld("t", "Anfängliche Tilgung pro Jahr", fin.t, "%", IFP.istZahl(w.t_ausRate) ? "Wird gerade aus der Monatsrate laut Bank berechnet (siehe unten)." : "Üblich sind 2 bis 3 %. Höhere Tilgung = schneller schuldenfrei, aber höhere Rate.", p.t) +
-      eingabeFeld("RB", "Monatsrate laut Bank (optional)", fin.RB, "€", IFP.istZahl(w.t_ausRate) ? "Tilgung daraus genau berechnet: <b>" + zahl(w.t_ausRate * 100, 4) + " %</b>. Solange hier eine Rate steht, gilt sie statt der Tilgung oben." : "Nur Zins + Tilgung, ohne Gebühren. Banken runden die Tilgung im Angebot – mit der Rate rechnet die App genauer.", w.RB_zuNiedrig ? "Die Rate deckt nicht einmal die Zinsen – bitte prüfen." : (IFP.istZahl(fin.RB) && fin.RB < 0 ? "Darf nicht negativ sein." : null)) +
+      '<div class="feld" style="grid-column:1/-1"><span id="tm-label" class="feld-label">Was gibst du vor?</span><div class="tm-wahl" role="radiogroup" aria-labelledby="tm-label">' +
+        [["tilgung", "Tilgung in %"], ["laufzeit", "Laufzeit in Jahren"]].map(function (m) { return '<label class="option"><input type="radio" name="tm" data-aktion="tilgmodus" value="' + m[0] + '"' + ((fin.TM || "tilgung") === m[0] ? " checked" : "") + ">" + m[1] + "</label>"; }).join("") + "</div></div>" +
+      (fin.TM === "laufzeit" ?
+      eingabeFeld("LZ", "Gewünschte Laufzeit", fin.LZ, "Jahre", w.LZ_ueberschrieben ? "Solange unten eine Monatsrate laut Bank steht, gilt diese statt der Laufzeit." : IFP.istZahl(w.t_ausLaufzeit) ? "Nötige Tilgung: <b>" + zahl(w.t_ausLaufzeit * 100, 2) + " %</b>" + (w.t_ausLaufzeit > 0.10 ? " (sehr hoch)" : "") + ". Gilt nur, wenn der Zins nach der Zinsbindung gleich bleibt. Für eine feste Rate über die ganze Laufzeit frag deine Bank nach einem Volltilgerdarlehen (Zinsbindung = Laufzeit)." : "Zum Beispiel 20 – die App rechnet die nötige Tilgung und die Rate aus.", p.LZ) :
+      eingabeFeld("t", "Anfängliche Tilgung pro Jahr", fin.t, "%", IFP.istZahl(w.t_ausRate) ? "Wird gerade aus der Monatsrate laut Bank berechnet (siehe unten)." : "Üblich sind 2 bis 3 %. Höhere Tilgung = schneller schuldenfrei, aber höhere Rate.", p.t)) +
+      eingabeFeld("RB", "Monatsrate laut Bank (optional)", fin.RB, "€", IFP.istZahl(w.t_ausRate) ? "Tilgung daraus genau berechnet: <b>" + zahl(w.t_ausRate * 100, 4) + " %</b>. Solange hier eine Rate steht, gilt sie statt " + (fin.TM === "laufzeit" ? "der Laufzeit oben." : "der Tilgung oben.") : "Nur Zins + Tilgung, ohne Gebühren. Banken runden die Tilgung im Angebot – mit der Rate rechnet die App genauer.", w.RB_zuNiedrig ? "Die Rate deckt nicht einmal die Zinsen – bitte prüfen." : (IFP.istZahl(fin.RB) && fin.RB < 0 ? "Darf nicht negativ sein." : null)) +
       eingabeFeld("ZB", "Zinsbindung", fin.ZB, "Jahre", "So lange bleibt der Zins fest.", p.ZB) +
       eingabeFeld("REN", "Renovierungskosten (optional)", fin.REN, "€", "Leer = keine Renovierung eingeplant.", p.REN) + "</div>" +
       '<details class="gruppe"><summary>Erweitert: Alter und Rente (freiwillig)</summary><div class="posten"><div class="raster-2">' +
@@ -554,7 +558,7 @@
     if (!IFP.istZahl(w.R)) f.push("Finanzierung (Eigenkapital, Zins, Tilgung, Zinsbindung)");
     return f.length ? "Noch nicht berechenbar. Es fehlt: " + f.join(", ") + ". Leeres Feld „Kinder“ zählt als 0." : "Noch nicht berechenbar.";
   }
-  var FEHLT_NAMEN = { GrESt: "Bundesland", EK: "Eigenkapital", i: "Zins", t: "Tilgung", ZB: "Zinsbindung", NE: "Nettoeinkommen", BR: "bestehende Kreditraten", WK: "eigene Wohnkosten", ERW: "Erwachsene im Haushalt", ALT: "Alter", RENT: "Rentenbeginn" };
+  var FEHLT_NAMEN = { GrESt: "Bundesland", EK: "Eigenkapital", i: "Zins", t: "Tilgung bzw. Laufzeit", ZB: "Zinsbindung", NE: "Nettoeinkommen", BR: "bestehende Kreditraten", WK: "eigene Wohnkosten", ERW: "Erwachsene im Haushalt", ALT: "Alter", RENT: "Rentenbeginn" };
   function annahmeNamen(liste) {
     return liste.map(function (f) { var d = IFP.FELDER.filter(function (x) { return x.id === f; })[0]; return d ? (/^davon/.test(d.label) ? "Hausgeld – " : "") + d.label : (FEHLT_NAMEN[f] || f); }).join(", ");
   }
@@ -751,7 +755,7 @@
       else if (f.zustand === "leer") l.push({ text: lab + " fehlt", aktion: "feld-oeffnen", feld: d.id });
       else if (f.zustand === "annahme") l.push({ text: lab + " ist nur geschätzt (Annahme)", aktion: "feld-oeffnen", feld: d.id });
     });
-    [["EK", "Eigenkapital"], ["i", "Sollzins"], ["t", "Tilgung"], ["ZB", "Zinsbindung"]].forEach(function (q) { if (!IFP.istZahl(fin[q[0]])) l.push({ text: q[1] + " fehlt", aktion: "gehe", ziel: "finanzierung" }); });
+    [["EK", "Eigenkapital"], ["i", "Sollzins"], [Z.objekt.finanzierung.TM === "laufzeit" ? "LZ" : "t", Z.objekt.finanzierung.TM === "laufzeit" ? "Laufzeit" : "Tilgung"], ["ZB", "Zinsbindung"]].forEach(function (q) { if (!IFP.istZahl(fin[q[0]])) l.push({ text: q[1] + " fehlt", aktion: "gehe", ziel: "finanzierung" }); });
     return l;
   }
   function vorschauSeite1(erg, entwurf) {
@@ -1033,7 +1037,7 @@
     var m = function (r) { return r ? { wert: euro(r.wert) + "/m²", beschreibung: r.text, quelle: r.quelle, stand: r.stand } : null; };
     return {
       objekt: { ort: (o.ort || "") + (o.bundesland ? ", " + o.bundesland : ""), kaufpreis: fw("KP"), wohnflaeche: fw("WFL"), zimmer: fw("ZI"), baujahr: fw("BJ"), kaltmiete: fw("KM"), hausgeld: fw("HG"), hausgeld_nicht_umlagefaehig: fw("HG_nu"), vermietung: fw("VERMIETET"), energie: fw("ENERGIE") },
-      finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(IFP.istZahl(w.t_ausRate) ? w.t_ausRate : x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
+      finanzierung: { darlehen: euro(w.D, 0), zins: proz(x.i, 2), tilgung: proz(IFP.istZahl(w.t_eff) ? w.t_eff : x.t, 2), zinsbindung: IFP.istZahl(x.ZB) ? x.ZB + " Jahre" : "fehlt", rate_monat: euro(w.R) },
       kennzahlen: IFP.ui.kennzahlen(erg).filter(function (k) { return !KI_OHNE[k.id]; }).map(function (k) { return { titel: k.titel, wert: ohneHtml(k.wert), zusatz: ohneHtml(k.unter), ampel: k.ampel ? (AMPELWORT[k.ampel.status] || k.ampel.status) : "ohne Ampel" }; }),
       gesamturteil: (AMPELWORT[erg.gesamt.status] || erg.gesamt.status) + (erg.gesamt.vorbehalt ? " (unter Vorbehalt, mit Annahme)" : ""),
       markt: ref ? { kaufpreis_m2_referenz: m(ref.kaufpreisM2), miete_m2_referenz: m(ref.mieteM2) } : "keine Referenzwerte hinterlegt",
@@ -1288,6 +1292,7 @@
     var el = ev.target, o = Z.objekt;
     if (el.name === "kand" && el.checked) { var fe = document.getElementById("f-eigen"); if (fe) fe.value = ""; return; }
     if (el.dataset.aktion === "unterlage") { var kiSt = (o.unterlagenKI && o.unterlagenKI[el.dataset.id]) || (o.quelle === "demo" && IFP.DEMO_E3.unterlagen[el.dataset.id]) || "fehlt"; o.unterlagen[el.dataset.id] = el.checked ? "liegtvor" : (kiSt === "enthalten" ? "fehlt" : kiSt); speichern(); render(); return; }
+    if (el.dataset.aktion === "tilgmodus") { o.finanzierung.TM = el.value; speichern(); render(); return; }
     if (el.dataset.aktion === "theme") { Z.einstellungen.theme = el.value; speichern(); themeAnwenden(); return; }
     if (el.dataset.aktion === "profil-an") { Z.lokal.profil.aktiv = el.checked; speichern(); return; }
     if (el.dataset.aktion === "ki-text-an" || el.dataset.aktion === "ki-text-geprueft") { var kt = o.kiTexte.zusammenfassung || { text: "" }; kt[el.dataset.aktion === "ki-text-an" ? "an" : "geprueft"] = el.checked; o.kiTexte.zusammenfassung = kt; speichern(); return; }

@@ -87,11 +87,20 @@
 
     // B. Darlehen
     var dl = null;
+    // Formel 5b (Paket G5, 02.12.2026): Wunsch-Laufzeit → nötige anfängliche Tilgung (Annuität, gleicher Zins über die ganze Laufzeit).
+    // R = D · q / (1 − (1 + q)^−n) mit q = i/12, n = LZ · 12 (q = 0: R = D / n); t = R · 12 / D − i
+    if (e.TM === "laufzeit" && !(istZahl(W.D) && W.D <= 0)) {
+      if (istZahl(e.LZ) && e.LZ >= 1 && e.LZ <= 50 && istZahl(W.D) && W.D > 0 && istZahl(e.i) && e.i >= 0) {
+        var nLZ = e.LZ * 12, qLZ = e.i / 12;
+        var rLZ = qLZ === 0 ? W.D / nLZ : W.D * qLZ / (1 - Math.pow(1 + qLZ, -nLZ));
+        W.t_ausLaufzeit = rLZ * 12 / W.D - e.i; e = Object.assign({}, e, { t: W.t_ausLaufzeit });
+      } else e = Object.assign({}, e, { t: null });
+    }
     // Formel 5a (T2-Abgleich `40`, 01.12.2026): Monatsrate laut Bank (Zins + Tilgung) → anfängliche Tilgung genau zurückrechnen.
     // Banken runden die Tilgung im Angebot (z. B. 3,49 % statt 3,4800 %); mit der Rate stimmt die Rechnung genauer.
     if (istZahl(e.RB) && e.RB > 0 && istZahl(W.D) && W.D > 0 && istZahl(e.i)) {
       var tAusRate = e.RB * 12 / W.D - e.i;
-      if (tAusRate > 0) { W.t_ausRate = tAusRate; e = Object.assign({}, e, { t: tAusRate }); }
+      if (tAusRate > 0) { W.t_ausRate = tAusRate; if (istZahl(W.t_ausLaufzeit)) W.LZ_ueberschrieben = true; e = Object.assign({}, e, { t: tAusRate }); }
       else { W.RB_zuNiedrig = true; hinweise.push("Die Monatsrate laut Bank deckt nicht einmal die Zinsen – die Tilgung wird nicht daraus berechnet."); }
     }
     if (istZahl(W.D) && istZahl(e.i) && istZahl(e.t) && istZahl(e.ZB)) {
@@ -100,7 +109,7 @@
         W.kein_darlehen = true; W.R = 0; W.RS_ZB = 0; W.RS_10 = 0; W.Z_ZB = 0; W.Z_ges = 0; W.tilgJ1 = 0;
       } else {
         dl = darlehen(W.D, e.i, e.t, e.ZB);
-        W.R = dl.R; W.RS_ZB = dl.RS_ZB; W.RS_10 = dl.RS_10; W.Z_ZB = dl.Z_ZB; W.Z_ges = dl.Z_ges;
+        W.t_eff = e.t; W.R = dl.R; W.RS_ZB = dl.RS_ZB; W.RS_10 = dl.RS_10; W.Z_ZB = dl.Z_ZB; W.Z_ges = dl.Z_ges;
         W.laufzeitJahre = dl.laufzeitMonate !== null ? dl.laufzeitMonate / 12 : null;
         W.volltilgung = dl.volltilgung; W.tilgJ1 = dl.tilgJ1; W.tilgungsjahre = dl.jahre;
         W.i_neu = e.i + a.ZUSCHLAG_ANSCHLUSS;
@@ -248,6 +257,7 @@
     if (istZahl(e.i) && e.i < 0) p.i = "Zins darf nicht negativ sein.";
     if (istZahl(e.t) && e.t > 0.10) p.t = "Tilgung über 10 % – bitte prüfen.";
     if (istZahl(e.t) && e.t < 0) p.t = "Tilgung darf nicht negativ sein.";
+    if (e.TM === "laufzeit" && istZahl(e.LZ) && (e.LZ < 1 || e.LZ > 50)) p.LZ = "Laufzeit zwischen 1 und 50 Jahren eingeben.";
     if (istZahl(e.ZB) && (e.ZB < 1 || e.ZB > 30)) p.ZB = "Zinsbindung muss zwischen 1 und 30 Jahren liegen.";
     if (istZahl(e.KP) && e.KP <= 0) p.KP = "Kaufpreis muss größer als 0 sein.";
     if (istZahl(e.WFL) && (e.WFL <= 0 || e.WFL > 1000)) p.WFL = "Wohnfläche zwischen 1 und 1.000 m² eingeben.";

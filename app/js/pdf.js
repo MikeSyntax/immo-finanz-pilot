@@ -235,7 +235,7 @@
       } else S.absatz("Kaufpreis, Bundesland oder Maklerprovision fehlen – Kapitalbedarf nicht berechenbar.", { farbe: FARBE.grau });
       S.h2("Darlehen");
       S.tabelle([{ b: S.innen - 55 }, { b: 55, rechts: true }], [
-        ["Sollzins pro Jahr", proz(x.i)], ["Anfängliche Tilgung pro Jahr" + (IFP.istZahl(w.t_ausRate) ? " (aus Bankrate)" : ""), proz(IFP.istZahl(w.t_ausRate) ? w.t_ausRate : x.t)], ["Zinsbindung", IFP.istZahl(x.ZB) ? zahl(x.ZB, 0) + " Jahre" : "–"],
+        ["Sollzins pro Jahr", proz(x.i)], ["Anfängliche Tilgung pro Jahr" + (IFP.istZahl(w.t_ausRate) ? " (aus Bankrate)" : IFP.istZahl(w.t_ausLaufzeit) ? " (aus Laufzeit " + zahl(x.LZ, 0) + " J., gleicher Zins)" : ""), proz(IFP.istZahl(w.t_eff) ? w.t_eff : x.t)], ["Zinsbindung", IFP.istZahl(x.ZB) ? zahl(x.ZB, 0) + " Jahre" : "–"],
         { summe: true, z: ["Monatsrate (Zins + Tilgung)", euro(w.R)] }, ["Zinsen während der Zinsbindung", euro(w.Z_ZB)],
         ["Restschuld am Ende der Zinsbindung", euro(w.RS_ZB)], ["Laufzeit bis schuldenfrei (gleicher Zins, Annahme)", w.volltilgung ? zahl(w.laufzeitJahre, 1) + " Jahre" : "keine Volltilgung"],
         ["Eigenkapitalquote", proz(w.EKQ, 1)]

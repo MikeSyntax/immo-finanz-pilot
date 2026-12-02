@@ -226,6 +226,10 @@ dialog .d-fuss { padding: 0 1.25rem 1.25rem; display: flex; flex-wrap: wrap; gap
 .start-option.empfohlen { border-color: var(--gold); background: var(--flaeche); }
 /* 0.9.6 (Paket G6): „Was müsste sich ändern?“ hervorheben – goldener Rand links, Zielwerte fett (kein Gelb = Warnung) */
 .hebel-karte { border-left: 4px solid var(--gold); }
+/* 0.9.7 (Paket G5): Umschaltung Tilgung / Laufzeit */
+.feld-label { display: block; font-weight: 700; margin-bottom: .375rem; }
+.tm-wahl { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tm-wahl .option { display: flex; font-weight: 400; margin-bottom: 0; flex: 1 1 12rem; }
 .hebel-karte td:last-child { font-weight: 700; }
 .objekt-zeile { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 
