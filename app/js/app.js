@@ -130,11 +130,12 @@
 
   V.start = function () {
     var hatEntwurf = Z.objekt.quelle;
-    return (hatEntwurf ? '<div class="hinweis"><b>Angefangenes Objekt:</b> ' + esc(Z.objekt.adresse || Z.objekt.ort || "ohne Namen") + ' <button class="btn link" data-aktion="weiter-entwurf">Weitermachen</button> <button class="btn link" data-aktion="neu">Neu beginnen</button></div>' : "") +
+    return (hatEntwurf ? '<div class="karte flach entwurf-karte"><p style="margin:0"><b>Angefangenes Objekt:</b> ' + esc(Z.objekt.adresse || Z.objekt.ort || "ohne Namen") + '</p>' +
+      '<div class="btn-reihe"><button class="btn primaer" data-aktion="weiter-entwurf">Weitermachen</button><button class="btn" data-aktion="neu">Neu beginnen</button></div></div>' : "") +
       "<h2>Objekt prüfen</h2><p>Wie möchtest du starten?</p>" +
       '<div class="start-optionen">' +
-      '<button class="start-option" data-aktion="start-beispiel"><b>Mit Beispiel-Exposé testen</b><span class="klein">Fiktive Wohnung in Leipzig – ohne eigenen Upload. Empfohlen zum Kennenlernen.</span></button>' +
-      '<button class="start-option empfohlen" data-aktion="start-eigenes"><b>Eigenes Exposé (PDF oder Text)</b><span class="klein">Die KI liest die Angaben aus, du prüfst sie.</span></button>' +
+      '<button class="start-option" data-aktion="start-beispiel"><span class="kopfzeile"><b>Mit Beispiel-Exposé testen</b><span class="badge demo">Demo</span></span><span class="klein">Fiktive Wohnung in Leipzig – ohne eigenen Upload. Empfohlen zum Kennenlernen.</span></button>' +
+      '<button class="start-option empfohlen" data-aktion="start-eigenes"><span class="kopfzeile"><b>Eigenes Exposé (PDF oder Text)</b><span class="badge ki">KI</span></span><span class="klein">Die KI liest die Angaben aus, du prüfst sie.</span></button>' +
       '<button class="start-option" data-aktion="start-manuell"><b>Ohne KI – Werte selbst eingeben</b><span class="klein">Alle Funktionen außer dem Auslesen.</span></button></div>' +
       '<div class="karte flach" style="margin-top:1.5rem"><h3>Unabhängig vom Exposé</h3><p class="klein">Die vollständige Liste aller Unterlagen für Kauf und Finanzierung findest du jederzeit unter <a href="#unterlagen">Unterlagen</a>.</p>' +
       '<p class="klein zweit">Vermittelt nichts · verkauft nichts · KI rechnet nie · keine Finanzberatung. <a href="#transparenz">Wie die App funktioniert</a></p></div>';
@@ -1157,7 +1158,9 @@
       case "ob-fertig": Z.einstellungen.onboardingGesehen = true; onboardingSchritt = 0; speichern(); gehe("start"); break;
       case "ob-neu": onboardingSchritt = 0; gehe("onboarding"); break;
       case "weiter-entwurf": gehe(o.bestaetigt ? "auswertung" : "pruefen"); break;
-      case "neu": IFP.neuesObjekt(); gewaehltesFeld = null; render(); break;
+      case "neu": /* 0.9.11 (Paket H, Ü1): Sicherheitsabfrage – vorher wurde der Entwurf sofort verworfen */
+        dialog("Neu beginnen?", "<p>Das angefangene Objekt <b>" + esc(Z.objekt.adresse || Z.objekt.ort || "ohne Namen") + "</b> wird verworfen – alle Eingaben und Prüfungen dazu gehen verloren. Bereits unter „Meine Objekte“ gespeicherte Objekte bleiben erhalten.</p>",
+          [{ text: "Abbrechen", primaer: true }, { text: "Entwurf verwerfen", gefahr: true, aktion: function () { IFP.neuesObjekt(); gewaehltesFeld = null; render(); toast("Entwurf verworfen."); } }]); break;
       case "start-beispiel":
         IFP.sitzung.exposeSeiten = IFP.DEMO_E3_SEITEN; IFP.sitzung.exposeName = "Beispiel-Exposé Leipzig (fiktiv)"; importZustand = { phase: "bereit" };
         gehe("import"); break;

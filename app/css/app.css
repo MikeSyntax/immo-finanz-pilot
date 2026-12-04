@@ -2,6 +2,14 @@
    Helles Logo-Schema (Standard). Farben nur über Variablen, damit der Dark-Mode später nur Variablen tauscht (E9).
    Mobile first: Grundlayout = Smartphone; ab 834 px Tablet, ab 1100 px Desktop mit Seitenleiste. */
 
+/* 0.9.11 (Paket H, Ü5): Schrift Manrope selbst gehostet (SIL OFL 1.1, fonts/OFL-Manrope.txt) – keine Verbindung zu Google */
+@font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("../fonts/manrope-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("../fonts/manrope-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
 :root {
   --bg: #FFFFFF;
   --flaeche: #FAF7EF;
@@ -344,3 +352,13 @@ details.weitere[open] > summary::after { transform: rotate(180deg); }
 .fortschritt > div.laeuft { width: 40% !important; animation: ifp-laeuft 1.4s ease-in-out infinite; }
 @keyframes ifp-laeuft { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .fortschritt > div.laeuft { animation: none; width: 100% !important; } }
+
+/* 0.9.11 (Paket H, Ü3): gewählte Auswahl-Karte sichtbar – Goldrand + Creme, Auswahlpunkt in Gold */
+.option input { accent-color: var(--primaer); }
+.option:has(input:checked) { border-color: var(--gold); background: var(--flaeche); font-weight: 700; }
+.option:has(input:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 2px; }
+/* 0.9.11 (Paket H, Ü1/Ü2): angefangenes Objekt als Karte, Kennzeichen auf den Start-Karten */
+.entwurf-karte { margin-bottom: 1rem; }
+.entwurf-karte .btn-reihe { margin-top: .75rem; }
+.start-option .kopfzeile { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .25rem; }
+.start-option .kopfzeile b { margin: 0; }
