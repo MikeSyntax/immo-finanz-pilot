@@ -132,7 +132,7 @@
     erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Laufzeit 60 Jahre → Hinweis", soll: "Hinweis", ist: plL.LZ ? "Hinweis" : "keiner", ok: !!plL.LZ });
     // 0.9.8: Euro-Zeichen, das im PDF-Text als „e“ steht (LaTeX/eurosym, Exposé Karlsruhe 76229)
     if (IFP.euroKorrigieren) {
-      [["Kaufpreis 261.900,00 e", "Kaufpreis 261.900,00 €"], ["für 400e Kaltmiete", "für 400 € Kaltmiete"], ["100 e.", "100 €."], ["Haus 3 eingerichtet", "Haus 3 eingerichtet"], ["ca. 73m2 Wohnfläche", "ca. 73m2 Wohnfläche"], ["Baujahr 1964 erbaut", "Baujahr 1964 erbaut"]]
+      [["Kaufpreis 261.900,00 e", "Kaufpreis 261.900,00 €"], ["261.900,00   e \nAußen", "261.900,00 € \nAußen"], ["für 400e Kaltmiete", "für 400 € Kaltmiete"], ["100 e.", "100 €."], ["Haus 3 eingerichtet", "Haus 3 eingerichtet"], ["ca. 73m2 Wohnfläche", "ca. 73m2 Wohnfläche"], ["Baujahr 1964 erbaut", "Baujahr 1964 erbaut"]]
         .forEach(function (c) { var ist = IFP.euroKorrigieren(c[0]); erg.push({ fall: "Euro aus PDF-Text (0.9.8)", pruefung: "„" + c[0] + "“", soll: c[1], ist: ist, ok: ist === c[1] }); });
     }
     // R4/R5: Plausibilität
