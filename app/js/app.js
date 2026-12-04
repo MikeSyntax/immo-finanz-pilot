@@ -178,7 +178,12 @@
   };
 
   function feldWertText(d, f) {
-    if (f.unsicher && !f.geklaert && f.kandidaten) return f.kandidaten.map(function (k) { return euro(k.wert, 0); }).join(" oder ") + "?";
+    if (f.unsicher && !f.geklaert && f.kandidaten) {
+      // 0.9.8: Kandidaten in der Einheit des Feldes (vorher immer €) und ohne doppelte Werte
+      var gesehen = {}, liste = [];
+      f.kandidaten.forEach(function (k) { var t = kandidatText(d, k.wert); if (!gesehen[t]) { gesehen[t] = 1; liste.push(t); } });
+      return liste.join(" oder ") + "?";
+    }
     if (d.id === "ORT") return esc((Z.objekt.ort || "–") + (Z.objekt.bundesland ? " · " + Z.objekt.bundesland : ""));
     if (f.zustand === "leer") return f.herkunft === "ki" ? "nicht im Exposé gefunden – kein Schätzwert" : "noch leer";
     if (f.zustand === "null") return "0 (bestätigt)";
@@ -189,6 +194,7 @@
     if (d.id === "ZI") return zahl(f.wert, 1);
     return euro(f.wert, d.einheit.indexOf("€") === 0 ? 2 : 2) + (d.einheit.indexOf("Monat") > 0 ? " / Monat" : "");
   }
+  function kandidatText(d, w) { return IFP.istZahl(w) || d.text ? feldWertText(d, { wert: w, zustand: "wert" }) : "–"; }
   function feldBadges(d, f) {
     var b = [];
     if (f.herkunft === "ki" && !(f.unsicher && !f.geklaert) && f.zustand !== "leer") b.push('<span class="badge ki">KI</span>');
@@ -260,9 +266,9 @@
       f.kandidaten.forEach(function (k) { h += '<div class="zitat"><div class="klein zweit">Seite ' + k.seite + " · " + esc(k.ort) + (k.geprueft ? ' · <span style="color:var(--gruen)">✓ im Exposé-Text gefunden</span>' : k.geprueft === false ? " · <b>nicht im Text gefunden</b>" : "") + "</div>„" + esc(k.zitat).replace(esc(zahl(k.wert, 0)), "<mark>" + esc(zahl(k.wert, 0)) + "</mark>") + "“</div>"; });
       if (f.pruefung) h += '<div class="hinweis klein"><b>Prüfung der App:</b> ' + esc(f.pruefung) + ". Bitte im Exposé prüfen oder beim Makler nachfragen.</div>";
       h += '<fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Wert wählen</legend>' + f.kandidaten.map(function (k, i) {
-        return '<label class="option"><input type="radio" name="kand" value="' + i + '">' + euro(k.wert, 0) + " (Seite " + k.seite + ")</label>"; }).join("") +
+        return '<label class="option"><input type="radio" name="kand" value="' + i + '">' + kandidatText(d, k.wert) + " (Seite " + k.seite + ")</label>"; }).join("") +
         "</fieldset>" +
-        '<div class="feld"><label for="f-eigen">Oder eigenen Wert eingeben</label><div class="eingabe-einheit"><input id="f-eigen" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 135.000"><span>€</span></div></div>' +
+        '<div class="feld"><label for="f-eigen">Oder eigenen Wert eingeben</label><div class="eingabe-einheit"><input id="f-eigen" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. ' + ({ WFL: "73", BJ: "1964", ZI: "2" }[d.id] || "135.000") + '">' + (d.einheit ? "<span>" + esc(d.einheit.replace(/\s*\/.*$/, "")) + "</span>" : "") + "</div></div>" +
         '<button class="btn primaer" data-aktion="kandidat-uebernehmen" data-feld="' + id + '">Wert übernehmen</button></div>';
       return h;
     }
@@ -1159,7 +1165,7 @@
       case "text-uebernehmen": {
         var tx = (document.getElementById("exp-text") || {}).value || "";
         if (tx.replace(/\s/g, "").length < 100) { toast("Bitte mindestens ein paar Zeilen Exposé-Text einfügen."); break; }
-        IFP.sitzung.exposeSeiten = [tx]; IFP.sitzung.exposeName = "Eingefügter Text"; importZustand = { phase: "bereit" }; render(); break; }
+        IFP.sitzung.exposeSeiten = [IFP.euroKorrigieren(tx)]; IFP.sitzung.exposeName = "Eingefügter Text"; importZustand = { phase: "bereit" }; render(); break; }
       case "start-manuell-text": manuellMitText(); break;
       case "start-eigenes": gehe(Z.einstellungen.kiEinwilligung === null ? "einwilligung" : "import"); break;
       case "start-manuell": IFP.neuesObjekt(); o = Z.objekt; o.quelle = "manuell"; IFP.FELDER.forEach(function (d) { o.felder[d.id].herkunft = "manuell"; }); gewaehltesFeld = "KP"; speichern(); gehe("pruefen"); break;
@@ -1178,7 +1184,7 @@
       case "kandidat-uebernehmen": {
         // Eigener Wert hat Vorrang, sobald etwas im Feld steht (Rückmeldung Mike 27.11.2026: Radio „Anderen Wert eingeben“ entfällt)
         var f = o.felder[el.dataset.feld], wahl = document.querySelector('input[name="kand"]:checked'), eigenRoh = ((document.getElementById("f-eigen") || {}).value || "").trim();
-        if (eigenRoh) { var v = zahlAus(eigenRoh); if (!IFP.istZahl(v) || v <= 0) { toast("Bitte einen gültigen Betrag eingeben (z. B. 135.000)."); break; } f.wert = v; f.herkunft = "korrigiert"; }
+        if (eigenRoh) { var v = zahlAus(eigenRoh); if (!IFP.istZahl(v) || v <= 0) { toast("Bitte einen gültigen Wert eingeben."); break; } f.wert = IFP.FELDER.filter(function (q) { return q.id === el.dataset.feld; })[0].prozent ? v / 100 : v; f.herkunft = "korrigiert"; }
         else if (wahl) { var k = f.kandidaten[+wahl.value]; f.wert = k.wert; f.fundstelle = { seite: k.seite, ort: k.ort, zitat: k.zitat }; f.herkunft = "bestaetigt"; }
         else { toast("Bitte einen der gefundenen Werte wählen oder einen eigenen Wert eingeben."); break; }
         f.geklaert = true; f.zustand = "wert"; o.bestaetigt = false; speichern(); weiterZumNaechsten(el.dataset.feld, "Übernommen."); break; }

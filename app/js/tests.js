@@ -130,6 +130,11 @@
     erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Modus Tilgung ignoriert gespeicherte Laufzeit", soll: 1142.72, ist: wL3.R, ok: Math.abs(wL3.R - 1142.72) < 0.01 });
     var plL = IFP.plausibel({ TM: "laufzeit", LZ: 60 });
     erg.push({ fall: "Laufzeit-Vorgabe (0.9.7)", pruefung: "Laufzeit 60 Jahre → Hinweis", soll: "Hinweis", ist: plL.LZ ? "Hinweis" : "keiner", ok: !!plL.LZ });
+    // 0.9.8: Euro-Zeichen, das im PDF-Text als „e“ steht (LaTeX/eurosym, Exposé Karlsruhe 76229)
+    if (IFP.euroKorrigieren) {
+      [["Kaufpreis 261.900,00 e", "Kaufpreis 261.900,00 €"], ["für 400e Kaltmiete", "für 400 € Kaltmiete"], ["100 e.", "100 €."], ["Haus 3 eingerichtet", "Haus 3 eingerichtet"], ["ca. 73m2 Wohnfläche", "ca. 73m2 Wohnfläche"], ["Baujahr 1964 erbaut", "Baujahr 1964 erbaut"]]
+        .forEach(function (c) { var ist = IFP.euroKorrigieren(c[0]); erg.push({ fall: "Euro aus PDF-Text (0.9.8)", pruefung: "„" + c[0] + "“", soll: c[1], ist: ist, ok: ist === c[1] }); });
+    }
     // R4/R5: Plausibilität
     var pl = IFP.plausibel({ i: 0, t: 0, REN: -5000, KM: -10 });
     erg.push({ fall: "Plausibilität (R4/R5)", pruefung: "Zins + Tilgung 0 % → Hinweis", soll: "Hinweis", ist: pl.t ? "Hinweis" : "keiner", ok: !!pl.t });

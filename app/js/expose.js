@@ -37,6 +37,10 @@
   }
 
   /* PDF lokal in Text umwandeln. fortschritt(seite, gesamt) */
+  /* 0.9.8 (Exposé Karlsruhe 76229): Manche PDFs (LaTeX, Paket eurosym) speichern das Euro-Zeichen im Text als Buchstabe „e“
+     („261.900,00 e“, „400e Kaltmiete“). Ein einzelnes „e“ direkt hinter einer Zahl wird deshalb zu „€“ –
+     vor dem Senden an die KI und vor dem Fundstellen-Abgleich, damit Zitat und Text zusammenpassen. Wörter bleiben unberührt. */
+  IFP.euroKorrigieren = function (t) { return String(t).replace(/(\d)[ \u00a0]?e(?![A-Za-zÄÖÜäöüß0-9])/g, "$1 €"); };
   IFP.pdfZuText = function (datei, fortschritt) {
     if (!window.pdfjsLib) return Promise.reject(new Error("PDF-Bibliothek nicht geladen."));
     if (datei.size > 10 * 1024 * 1024) return Promise.reject(Object.assign(new Error("Die Datei ist größer als 10 MB."), { art: "gross" }));
@@ -50,7 +54,7 @@
       var kette = Promise.resolve();
       for (var i = 1; i <= n; i++) (function (nr) {
         kette = kette.then(function () { return doc.getPage(nr); }).then(function (p) { return p.getTextContent(); }).then(function (tc) {
-          seiten.push(tc.items.map(function (x) { return x.str + (x.hasEOL ? "\n" : " "); }).join(""));
+          seiten.push(IFP.euroKorrigieren(tc.items.map(function (x) { return x.str + (x.hasEOL ? "\n" : " "); }).join("")));
           if (fortschritt) fortschritt(nr, n);
         });
       })(i);
