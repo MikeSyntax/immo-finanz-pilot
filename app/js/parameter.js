@@ -3,7 +3,7 @@
    Werte mit "einstellbar: true" kann der Nutzer unter "Bank-Annahmen" ändern (US-09). */
 window.IFP = window.IFP || {};
 
-IFP.VERSION = "0.9.9 (€ aus PDF-Text auch mit Leerzeichen)";
+IFP.VERSION = "0.9.10 (Abstand Kacheln)";
 IFP.SPEZ = "03 v1.0";
 
 /* Bank-Annahmen (🔧). Prozentwerte als Dezimalzahl (0.02 = 2 %). */
