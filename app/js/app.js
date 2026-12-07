@@ -143,12 +143,11 @@
 
   V.einwilligung = function () {
     return '<div class="karte"><h2>Bevor die KI dein Exposé liest</h2>' +
-      '<ul class="klein" style="margin:.25rem 0 .75rem"><li><b>Was geht raus?</b> Der Exposé-Text – und nur wenn du „KI-Einordnung“ oder „Vorschlag erzeugen“ tippst: Objekt-, Finanzierungs- und Marktdaten.</li><li><b>Was nie?</b> Einkommen, Haushalt, Alter, Profil, Fotos.</li><li><b>Wofür?</b> Die KI liest Kaufpreis, Miete usw. aus – du prüfst jeden Wert.</li><li><b>Pflicht?</b> Nein. Ohne Zustimmung gibst du die Werte selbst ein.</li></ul>' +
-      "<p>Zum Auslesen schickt die App <b>nur den Text des Exposés</b> an den Automatisierungsdienst <b>Make</b> und von dort an den KI-Dienst <b>Google Gemini</b>. Einkommen, Haushalt und Profil werden nie gesendet.</p>" +
+      '<ul class="klein" style="margin:.25rem 0 .75rem"><li><b>Was geht raus?</b> Der Exposé-Text – und nur wenn du „KI-Einordnung“ oder „Vorschlag erzeugen“ tippst: Objekt-, Finanzierungs- und Marktdaten.</li><li><b>Was nie?</b> Einkommen, Haushalt, Alter, Profil, Fotos.</li><li><b>Wofür?</b> Die KI liest Kaufpreis, Miete usw. aus – du prüfst jeden Wert.</li><li><b>Wohin?</b> An den Automatisierungsdienst <b>Make</b> (EU) und von dort an den KI-Dienst <b>Google Gemini</b> (bezahlter Tarif, kein Training mit deinen Daten).</li><li><b>Pflicht?</b> Nein. Ohne Zustimmung tippst du die Werte selbst ein.</li></ul>' +
       '<div class="hinweis warnung"><b>Bitte vorher schwärzen:</b> Namen von Mietern oder Verkäufern, Telefonnummern, E-Mail-Adressen und Vertragsdaten. Das Beispiel-Exposé enthält nur erfundene Angaben.</div>' +
-      '<div class="hinweis"><b>Was mit den Daten passiert:</b><ul class="klein" style="margin:.25rem 0 0"><li><b>Make</b> (Automatisierungs-Dienst, Rechenzentrum in der EU) nimmt den Text an und gibt ihn an die KI weiter. Make speichert das Ausführungsprotokoll mit dem Text <b>7 Tage</b>, danach wird es gelöscht.</li><li><b>Google Gemini</b> im <b>bezahlten Tarif</b>: Google nutzt deine Eingaben <b>nicht zum Training</b> und verarbeitet sie als Auftragsverarbeiter. Google speichert Anfragen und Antworten für <b>begrenzte Zeit</b> zur Missbrauchserkennung; eine genaue Frist nennt Google nicht. Die Verarbeitung kann außerhalb der EU stattfinden; dafür gelten EU-Standardvertragsklauseln.</li><li>Die App selbst speichert den Exposé-Text nicht. Nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</li><li>Die KI-Funktion ist nur für <b>Volljährige</b> (ab 18 Jahren) gedacht.</li></ul></div>' +
-      '<p class="klein zweit">Du kannst die App ohne Zustimmung vollständig mit manueller Eingabe nutzen. Die Zustimmung kannst du unter „Meine Daten“ widerrufen.</p>' +
-      '<div class="btn-reihe"><button class="btn primaer" data-aktion="ki-ja">Zustimmen und auslesen</button><button class="btn" data-aktion="ki-nein">Ablehnen – selbst eingeben</button></div>' +
+      '<details class="gruppe"><summary>Details: Speicherdauer, Datenverarbeitung, Volljährigkeit</summary><div class="posten"><p class="klein" style="margin-top:0">Zum Auslesen schickt die App <b>nur den Text des Exposés</b> an Make und von dort an Google Gemini. Einkommen, Haushalt und Profil werden nie gesendet.</p><ul class="klein" style="margin:.25rem 0 0"><li><b>Make</b> (Automatisierungs-Dienst, Rechenzentrum in der EU) nimmt den Text an und gibt ihn an die KI weiter. Make speichert das Ausführungsprotokoll mit dem Text <b>7 Tage</b>, danach wird es gelöscht.</li><li><b>Google Gemini</b> im <b>bezahlten Tarif</b>: Google nutzt deine Eingaben <b>nicht zum Training</b> und verarbeitet sie als Auftragsverarbeiter. Google speichert Anfragen und Antworten für <b>begrenzte Zeit</b> zur Missbrauchserkennung; eine genaue Frist nennt Google nicht. Die Verarbeitung kann außerhalb der EU stattfinden; dafür gelten EU-Standardvertragsklauseln.</li><li>Die App selbst speichert den Exposé-Text nicht. Nur kurze Belegstellen (max. ca. 120 Zeichen) werden mit dem Objekt gespeichert, wenn du es unter „Meine Objekte“ ablegst.</li><li>Die KI-Funktion ist nur für <b>Volljährige</b> (ab 18 Jahren) gedacht.</li></ul></div></details>' +
+      '<div class="btn-reihe" style="margin-top:1rem"><button class="btn primaer" data-aktion="ki-ja">Zustimmen und auslesen</button><button class="btn" data-aktion="ki-nein">Nein danke – Werte selbst eintippen</button></div>' +
+      '<p class="klein zweit">„Nein danke“: Du tippst Kaufpreis, Miete usw. selbst ein – alle anderen Funktionen bleiben gleich. Die Zustimmung kannst du jederzeit unter „Meine Daten“ widerrufen.</p>' +
       '<p class="klein" style="margin:1.25rem 0 0"><a href="#transparenz">Datenfluss im Detail ansehen</a></p></div>';
   };
 
@@ -175,7 +174,7 @@
     var textWahl = '<h2 style="margin-top:0">Exposé-Text einfügen</h2><div class="feld"><label for="exp-text">Exposé-Text</label><textarea id="exp-text" placeholder="Text aus dem Exposé hier einfügen …"></textarea></div>' +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="text-uebernehmen">Text übernehmen</button><button class="btn link" data-aktion="import-ansicht" data-wert="pdf">Doch lieber ein PDF auswählen</button></div>';
     return fehler + '<div class="karte">' + (importAnsicht === "text" ? textWahl : pdfWahl) + "</div>" +
-      '<div class="karte flach"><h3>Kein eigenes Exposé zur Hand?</h3><div class="btn-reihe" style="margin-top:.5rem"><button class="btn" data-aktion="start-beispiel">Beispiel-Exposé nutzen</button><a class="btn link" href="daten/Beispiel-Expose_Leipzig_FIKTIV.pdf" download>Beispiel-PDF herunterladen</a><button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>';
+      '<div class="karte flach"><h3>Kein eigenes Exposé zur Hand?</h3><div class="btn-reihe" style="margin-top:.5rem"><a class="btn link" href="daten/Beispiel-Expose_Leipzig_FIKTIV.pdf" download>Beispiel-PDF herunterladen</a><button class="btn link" data-aktion="start-manuell">Selbst eingeben</button></div></div>';
   };
 
   function feldWertText(d, f) {
@@ -386,7 +385,7 @@
         var f = o.felder[d.id]; return "<li><b>" + esc(d.label) + "</b> – " + (f.zustand === "annahme" ? "als Annahme eingetragen (" + feldWertText(d, f) + ")" : "fehlt") +
           ' <button class="btn link" data-aktion="feld-oeffnen" data-feld="' + d.id + '">' + (f.zustand === "annahme" ? "ändern" : "eintragen") + "</button></li>"; }).join("") +
         '</ul><p class="klein">Die App setzt dafür keinen Standardwert ein. Betroffene Ampeln bleiben grau, bis die Angabe belegt ist.</p></div>' : "";
-    return "<h2>Lücken und Klärungsbedarf</h2>" + w + kopf + angabenHTML + unterlagenListe(true) +
+    return "<h2>Lücken und Klärungsbedarf</h2>" + '<p class="klein">Hier siehst du, was für Kauf und Bankgespräch noch fehlt. Diese Unterlagen verlangt die Bank – du musst jetzt nichts hochladen: Hak ab, was du schon hast. Für den Rest gibt es unten eine fertige Anfrage zum Kopieren.</p>' + w + kopf + angabenHTML + unterlagenListe(true) +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="gehe" data-ziel="finanzierung">Weiter zur Finanzierung</button></div>';
   };
 
@@ -412,7 +411,7 @@
     var st = Z.objekt.unterlagen || {}, ges = 0, da = 0;
     IFP.UNTERLAGEN.forEach(function (g) { g.posten.forEach(function (p) { if (p.optional) return; ges++; if (VORHANDEN[st[p.id]]) da++; }); });
     var pz = ges ? Math.round(da / ges * 100) : 0;
-    return "<h2>Alle Unterlagen für Kauf und Finanzierung</h2><p>Diese Übersicht gilt für jedes Objekt – auch ohne Exposé. Erhaltene Unterlagen kannst du abhaken; der Stand wird mit dem Objekt gespeichert.</p>" +
+    return "<h2>Alle Unterlagen für Kauf und Finanzierung</h2><p>Diese Unterlagen verlangt die Bank für Kauf und Finanzierung. Du musst nichts hochladen – hak einfach ab, was du schon hast. Diese Übersicht gilt für jedes Objekt – auch ohne Exposé. Erhaltene Unterlagen kannst du abhaken; der Stand wird mit dem Objekt gespeichert.</p>" +
       '<div class="karte flach"><div class="objekt-zeile"><b style="flex:1">' + da + " von " + ges + ' Unterlagen liegen vor</b><span class="klein zweit">ohne „falls zutreffend“</span></div>' +
       '<div class="fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="' + ges + '" aria-valuenow="' + da + '" aria-label="Unterlagen vorhanden"><span style="width:' + pz + '%"></span></div>' +
       '<p class="klein zweit" style="margin:.5rem 0 0">Gruppe E (persönliche Unterlagen) brauchst du nur für die Bank – sie gehen nie an die KI.</p></div>' + unterlagenListe(false);
@@ -601,9 +600,10 @@
     if (s.richtung === "ja") return "gut, wenn das Eigenkapital mindestens die Nebenkosten deckt.";
     if (q.id === "HUE") return "gut ≥ 10 % vom Nettoeinkommen · prüfen 0–10 % · kritisch < 0 €";
     if (q.id === "RS_RENTE") return "gut = 0 € · prüfen ≤ 30 % des Darlehens · kritisch darüber";
+    var vorS = q.id === "MIETE_REF" ? "Gemessen wird, um wie viel Prozent die nötige Miete/m² über der ortsüblichen Miete liegt: " : q.id === "KP_REF" ? "Gemessen wird, um wie viel Prozent der Kaufpreis/m² über dem Vergleichswert liegt: " : ""; // Nutzertest N11
     var t = s.richtung === "hoch" ? "gut ≥ " + f(s.gruen) + " · prüfen " + f(s.gelb) + "–" + f(s.gruen) + " · kritisch < " + f(s.gelb) : "gut ≤ " + f(s.gruen) + " · prüfen bis " + f(s.gelb) + " · kritisch > " + f(s.gelb);
     var eigen = std && (std.gruen !== s.gruen || std.gelb !== s.gelb);
-    return t + (eigen ? ' <span class="badge annahme">eigene Einstellung</span><br><span class="zweit">Standard: ' + (s.richtung === "hoch" ? "gut ≥ " + f(std.gruen) + " · kritisch < " + f(std.gelb) : "gut ≤ " + f(std.gruen) + " · kritisch > " + f(std.gelb)) + "</span>" : "");
+    return vorS + t + (eigen ? ' <span class="badge annahme">eigene Einstellung</span><br><span class="zweit">Standard: ' + (s.richtung === "hoch" ? "gut ≥ " + f(std.gruen) + " · kritisch < " + f(std.gelb) : "gut ≤ " + f(std.gruen) + " · kritisch > " + f(std.gelb)) + "</span>" : "");
   }
   function sprungKnoepfe(q) {
     if (!q || q.status !== "unvollstaendig") return "";
@@ -650,10 +650,18 @@
     var aktiv = ks.filter(function (k) { return k.id === aktiveKennzahl; })[0] || ks[1];
     var kachel = function (k) {
       var q = k.ampel, nb = q && q.status === "nichtbewertet";
-      return '<button class="kachel' + (k.id === aktiv.id ? " aktiv" : "") + (nb ? " nb" : "") + '" data-aktion="kennzahl" data-id="' + k.id + '" aria-pressed="' + (k.id === aktiv.id) + '"><span class="t">' + esc(k.titel) + '<span aria-hidden="true">ⓘ</span></span><span class="z">' + (k.wertHtml || k.wert) + "</span>" + (q ? ampel(q.status, null, k.ampelVor) : (k.ohneAmpel ? '<span class="info-pille">Info · keine Ampel</span>' : "")) + '<span class="u">' + esc(q && (q.status === "unvollstaendig" || nb) ? ampelZusatz(q) : k.unter) + "</span></button>";
+      return '<button class="kachel' + (k.id === aktiv.id ? " aktiv" : "") + (nb ? " nb" : "") + '" data-aktion="kennzahl" data-id="' + k.id + '" aria-pressed="' + (k.id === aktiv.id) + '"><span class="t">' + esc(k.titel) + '<span aria-hidden="true">ⓘ</span></span><span class="z">' + (k.wertHtml || k.wert) + "</span>" + zielText(k) + (q ? ampel(q.status, null, k.ampelVor) : (k.ohneAmpel ? '<span class="info-pille">Info · keine Ampel</span>' : "")) + '<span class="u">' + esc(q && (q.status === "unvollstaendig" || nb) ? ampelZusatz(q) : k.unter) + "</span></button>";
     };
     var istPflicht = function (k) { var d = IFP.SCHWELLEN_STANDARD[k.id]; return d && d.art === "pflicht"; };
-    var kacheln = '<h3 class="gruppen-titel">Das prüft die Bank <span class="klein zweit">(fließt ins Gesamturteil ein)</span></h3><div class="kacheln">' + ks.filter(istPflicht).map(kachel).join("") + "</div>" +
+    /* Nutzertest N02: Zielwert direkt in der Bank-Kachel */
+    var zielText = function (k) {
+      var s = k.ampel && k.ampel.schwelle; if (!s || !istPflicht(k)) return "";
+      var f = function (v) { return s.einheit === "%" ? proz(v, 1) : s.einheit === "€" ? euro(v, 0) : zahl(v, v % 1 ? 2 : 0); };
+      if (s.richtung === "ja") return ""; // Titel sagt das Ziel schon
+      var t = (k.id === "BMR" ? "brutto " : "") + (s.richtung === "hoch" ? "≥ " : "≤ ") + f(s.gruen);
+      return '<span class="ziel">Ziel: ' + esc(t) + "</span>";
+    };
+    var kacheln = '<h3 class="gruppen-titel">Das prüft die Bank <span class="klein zweit">(fließt ins Gesamturteil ein)</span></h3><p class="klein zweit ampel-legende">✓ gut · ! prüfen (Grenzbereich) · ✕ kritisch · ? Angabe fehlt. Das Gesamturteil richtet sich nach der schwächsten Prüfung. Tippe eine Kachel für Formel und Schwellen.</p><div class="kacheln">' + ks.filter(istPflicht).map(kachel).join("") + "</div>" +
       '<h3 class="gruppen-titel">Zusätzlich für dich <span class="klein zweit">(Marktvergleich, freiwillige Angaben)</span></h3><div class="kacheln">' + ks.filter(function (k) { return !istPflicht(k); }).map(kachel).join("") + "</div>";
     var hb = stellschrauben(erg);
     var hebel = hb.length ? '<div class="karte hebel-karte"><h3>Was müsste sich ändern?</h3><p class="klein zweit">Jede Zeile für sich gerechnet, die anderen Werte bleiben gleich. Hilft beim Verhandeln und im Bankgespräch.</p>' +
@@ -876,14 +884,14 @@
     var h = Z.lokal.haushalt, p = Z.lokal.profil;
     return '<div class="hinweis"><b>Nur auf diesem Gerät.</b> Diese Angaben sind freiwillig, gehen nie an die KI und werden nicht in „Meine Objekte“ gespeichert. Ohne sie bleibt die Haushaltsprüfung „nicht bewertet“.</div>' +
       '<div class="karte"><h3>Haushaltsrechnung</h3><div class="raster-2">' +
-      eingabeFeld("NE", "Haushaltsnettoeinkommen", h.NE, "€/Monat", "Ohne Mieteinnahmen – die stehen im nächsten Feld.", null, "haus") + eingabeFeld("MB", "Mieteinnahmen aus bestehenden Objekten (kalt)", h.MB, "€/Monat", "Wird wie die neue Miete nur anteilig angerechnet (Annahme „Anrechnung der Miete“, Standard 70 %). Kreditraten dafür bei „Bestehende Kreditraten“. Leer oder 0, wenn keine.", null, "haus") + eingabeFeld("BR", "Bestehende Kreditraten", h.BR, "€/Monat", "0 eintragen, wenn keine.", null, "haus") +
-      eingabeFeld("WK", "Eigene Wohnkosten (Miete/Rate)", h.WK, "€/Monat", null, null, "haus") + eingabeFeld("ERW", "Erwachsene im Haushalt", h.ERW, "Personen", null, null, "haus") +
+      eingabeFeld("NE", "Haushaltsnettoeinkommen", h.NE, "€/Monat", "Alle Erwachsenen im Haushalt zusammen, netto pro Monat. Ohne Mieteinnahmen – die stehen im nächsten Feld.", null, "haus") + eingabeFeld("MB", "Mieteinnahmen aus bestehenden Objekten (kalt)", h.MB, "€/Monat", "Wird wie die neue Miete nur anteilig angerechnet (Annahme „Anrechnung der Miete“, Standard 70 %). Kreditraten dafür bei „Bestehende Kreditraten“. Leer oder 0, wenn keine.", null, "haus") + eingabeFeld("BR", "Bestehende Kreditraten", h.BR, "€/Monat", "0 eintragen, wenn keine.", null, "haus") +
+      eingabeFeld("WK", "Eigene Wohnkosten (Miete/Rate)", h.WK, "€/Monat", "Kaltmiete bzw. Kreditrate deiner eigenen Wohnung, ohne Strom. Weitere Lebenshaltungskosten rechnet die App pauschal (Bank-Annahmen).", null, "haus") + eingabeFeld("ERW", "Erwachsene im Haushalt", h.ERW, "Personen", null, null, "haus") +
       eingabeFeld("KINDER", "Kinder", h.KINDER, "Kinder", "Leer lassen oder 0, wenn keine Kinder.", null, "haus") + "</div></div>" +
       '<div class="karte"><h3>Alter und Rente (freiwillig)</h3><p class="klein zweit">Für die Kennzahl „Restschuld bei Rente“. Dieselben Felder findest du auch im Schritt Finanzierung – die Werte sind dort und hier gleich.</p><div class="raster-2">' +
       eingabeFeld("ALT", "Dein Alter heute", Z.lokal.alter.ALT, "Jahre", "Bleibt nur auf diesem Gerät.", null, "alter") +
       eingabeFeld("RENT", "Geplanter Rentenbeginn mit", Z.lokal.alter.RENT, "Jahren", "Für die Restschuld bei Rentenbeginn.", null, "alter") + "</div></div>" +
       '<div class="karte"><h3>Investor-Kurzprofil für die Präsentation (optional)</h3><label class="checkzeile"><input type="checkbox" data-aktion="profil-an"' + (p.aktiv ? " checked" : "") + "><span>Kurzprofil in die Präsentation aufnehmen</span></label>" +
-      ["name:Name", "objekte:Bestehende Objekte (Anzahl, Orte)", "bank:Hausbank", "notiz:Kurze Notiz"].map(function (x) { var k = x.split(":"); return '<div class="feld"><label for="pr-' + k[0] + '">' + k[1] + '</label><input id="pr-' + k[0] + '" type="text" data-bereich="profil" data-feld="' + k[0] + '" value="' + esc(p[k[0]]) + '"></div>'; }).join("") + "</div>" +
+      ["name:Name", "objekte:Bestehende Objekte (Wohnungen, die dir schon gehören: Anzahl, Orte)", "bank:Hausbank", "notiz:Kurze Notiz"].map(function (x) { var k = x.split(":"); return '<div class="feld"><label for="pr-' + k[0] + '">' + k[1] + '</label><input id="pr-' + k[0] + '" type="text" data-bereich="profil" data-feld="' + k[0] + '" value="' + esc(p[k[0]]) + '"></div>'; }).join("") + "</div>" +
       haushaltWeiter();
   };
 

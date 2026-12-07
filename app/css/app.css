@@ -164,6 +164,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--fokus); outline:
 .kachel .t { font-size: .875rem; color: var(--text-2); display: flex; justify-content: space-between; gap: .25rem; }
 .kachel .z { font-size: 1.375rem; font-weight: 800; }
 .kachel .u { font-size: .8125rem; color: var(--text-2); }
+.kachel .ziel { font-size: .8125rem; font-weight: 600; color: var(--text-2); } /* 0.9.13 Nutzertest N02 */
+.ampel-legende { margin: -.25rem 0 .75rem; }
 .kachel.aktiv { outline: 3px solid var(--gold); }
 .kachel.nb { border-style: dashed; background: var(--flaeche); }
 
