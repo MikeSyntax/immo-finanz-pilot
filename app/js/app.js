@@ -132,7 +132,7 @@
     var hatEntwurf = Z.objekt.quelle;
     return (hatEntwurf ? '<div class="karte flach entwurf-karte"><p style="margin:0"><b>Angefangenes Objekt:</b> ' + esc(Z.objekt.adresse || Z.objekt.ort || "ohne Namen") + '</p>' +
       '<div class="btn-reihe"><button class="btn primaer" data-aktion="weiter-entwurf">Weitermachen</button><button class="btn" data-aktion="neu">Neu beginnen</button></div></div>' : "") +
-      "<h2>Objekt prüfen</h2><p>Wie möchtest du starten?</p>" +
+      "<h2>Objekt prüfen</h2><p>Lohnt sich das Objekt? Erst prüfen, dann bankfertig präsentieren. Wie möchtest du starten?</p>" +
       '<div class="start-optionen">' +
       '<button class="start-option" data-aktion="start-beispiel"><span class="kopfzeile"><b>Mit Beispiel-Exposé testen</b><span class="badge demo">Demo</span></span><span class="klein">Fiktive Wohnung in Leipzig – ohne eigenen Upload. Empfohlen zum Kennenlernen.</span></button>' +
       '<button class="start-option empfohlen" data-aktion="start-eigenes"><span class="kopfzeile"><b>Eigenes Exposé (PDF oder Text)</b><span class="badge ki">KI</span></span><span class="klein">Die KI liest die Angaben aus, du prüfst sie.</span></button>' +
@@ -317,10 +317,10 @@
         (cls === " fehlt wichtig" ? '<span class="erkl">' + esc(fehltWichtigText(d.id)) + "</span>" : "");
       return '<button class="pfeld' + cls + '" data-aktion="feld-waehlen" data-feld="' + d.id + '" aria-pressed="' + (gewaehltesFeld === d.id) + '"><span><span class="k">' + esc(d.label) + " " + feldBadges(d, f) + (d.id === "ORT" && o.bundeslandAbgeleitet ? '<span class="badge unsicher">bitte bestätigen</span>' : "") + '</span><span class="v">' + feldWertText(d, f) + "</span>" + zusatz + '</span><span class="pfeil" aria-hidden="true">›</span></button>';
     }).join(""); };
-    var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : o.quelle === "ki" ? '<span class="badge ki">KI-Antwort (Google Gemini) – bitte jeden Wert prüfen</span>' : "") + "</div>" +
+    var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Werte prüfen</h2>' + (o.quelle === "demo" ? '<span class="badge demo">Demo-Antwort, keine echte KI</span>' : o.quelle === "ki" ? '<span class="badge ki">Aus deinem Exposé ausgelesen (KI: Google Gemini) – bitte jeden Wert prüfen</span>' : "") + "</div>" +
       '<p class="klein">' + kern.length + " Kernfelder · <b>" + unsicher + " unsicher</b> · <b>" + fehlt + (fehlt === 1 ? " fehlt" : " fehlen") + "</b>" +
       (fehltWichtig ? (fehltWichtig === fehlt ? " (wichtig für Bank)" : " (davon " + fehltWichtig + " wichtig für Bank)") : "") +
-      ' · <span class="badge ki">KI</span> = von der KI ausgelesen, bitte prüfen · <a href="#transparenz">Wie genau ist die KI?</a></p>';
+      ' · <span class="badge ki">KI</span> = von der KI aus deinem Exposé übernommen, bitte prüfen · <a href="#transparenz">Wie genau ist die KI?</a></p>';
     var links = kopf + liste(kern) + '<details class="gruppe"><summary>Weitere Angaben (' + weitere.length + "): Warmmiete, Zimmer, Energieausweis …</summary><div class=\"posten\">" + liste(weitere) + "</div></details>" +
       "";
     var gesperrt = unsicher > 0;
@@ -377,7 +377,7 @@
         (geklaert ? '<p class="klein" style="margin:.5rem 0 0"><b>Von dir geklärt:</b> ' + esc(d.label) + " = " + (d.id === "KP" ? euro(f.wert, 0) : feldWertText(d, f)) + ". Lass dir den Wert vor dem Bankgespräch schriftlich bestätigen.</p>" : "") + "</div>";
     }).join("");
     var kopf = '<div class="karte"><h3>Kurz zusammengefasst</h3><p class="klein" style="margin:0">' +
-      "<b>" + l.angaben.length + "</b> fehlende Angabe" + (l.angaben.length === 1 ? "" : "n") + " · <b>" + (l.fehlt.length + l.erwaehnt.length) + "</b> Unterlagen anfordern (davon " + l.erwaehnt.length + " im Exposé erwähnt) · " +
+      "<b>" + l.angaben.length + "</b> fehlende Angabe" + (l.angaben.length === 1 ? "" : "n") + " · <b>" + (o.warnungen || []).length + "</b> Hinweis" + ((o.warnungen || []).length === 1 ? "" : "e") + " zum Klären (siehe „Achtung“) · <b>" + (l.fehlt.length + l.erwaehnt.length) + "</b> Unterlagen anfordern (davon " + l.erwaehnt.length + " im Exposé erwähnt) · " +
       l.optional.length + " nur falls zutreffend · " + n.enthalten + " im Exposé gefunden (automatisch abgehakt, bitte prüfen) · " + n.liegtvor + " von dir abgehakt</p>" +
       '<details class="gruppe" style="margin-top:.75rem"><summary>Anfrage zum Kopieren (an Makler, Verwaltung, Notar)</summary><div class="posten">' +
       '<label for="luecken-text" class="klein zweit">Ohne KI erstellt, du kannst den Text vor dem Kopieren ändern.</label><textarea id="luecken-text" rows="10" style="width:100%;font:inherit">' + esc(lueckenText()) + "</textarea>" +
@@ -427,12 +427,13 @@
   function heroHTML(erg) {
     var w = erg.werte;
     if (!IFP.istZahl(w.R)) return '<div class="hero"><p class="satz">Noch kein Ergebnis: Es fehlen bestätigte Angaben zu Kaufpreis, Bundesland, Maklerprovision oder Finanzierung (Eigenkapital, Zins, Tilgung, Zinsbindung).</p></div>';
-    var satz = "Für <b>" + euro(w.D, 0) + "</b> Darlehen zahlst du <b>" + euro(w.R) + "</b> im Monat. " +
-      (IFP.istZahl(w.CF) ? (w.CF >= 0 ? "Nach Miete und Kosten bleiben <b>" + euro(w.CF) + "</b> im Monat übrig." : "Nach Miete und Kosten legst du <b>" + euro(-w.CF) + "</b> im Monat drauf.") : "Für den Cashflow fehlen noch Angaben.");
+    var kmH = IFP.eingaben().e.KM, vorH = IFP.istZahl(kmH) ? "Bei <b>" + euro(kmH) + "</b> Kaltmiete" : "Nach Miete und Kosten"; // Nutzertest A2: Miete im Kopf sichtbar (N04)
+    var satz = "Für <b>" + euro(w.D, 0) + "</b> Darlehen (Gesamtkosten inkl. Kaufnebenkosten minus Eigenkapital) zahlst du <b>" + euro(w.R) + "</b> im Monat. " +
+      (IFP.istZahl(w.CF) ? (w.CF >= 0 ? vorH + " bleiben dir <b>" + euro(w.CF) + "</b> im Monat übrig (Cashflow)." : vorH + " legst du <b>" + euro(-w.CF) + "</b> im Monat drauf (Cashflow).") : "Für den Cashflow fehlen noch Angaben.");
     return '<div class="hero" aria-live="polite"><p class="satz">' + satz + '</p><div class="grosse-zahlen">' +
       "<div>Darlehen<b>" + euro(w.D, 0) + "</b></div><div>Monatsrate<b>" + euro(w.R) + "</b></div>" +
       "<div>Cashflow / Monat<b>" + euro(w.CF) + "</b></div><div>Zinsen in der Zinsbindung<b>" + euro(w.Z_ZB, 0) + "</b></div>" +
-      "<div>Restschuld nach " + zahl(Z.objekt.finanzierung.ZB, 0) + " J. Zinsbindung<b>" + euro(w.RS_ZB, 0) + "</b></div><div>Laufzeit (gleicher Zins)<b>" + (w.volltilgung ? zahl(w.laufzeitJahre, 1) + " Jahre" : "keine Volltilgung") + "</b></div></div></div>";
+      "<div>Restschuld nach " + zahl(Z.objekt.finanzierung.ZB, 0) + " J. Zinsbindung<b>" + euro(w.RS_ZB, 0) + "</b></div><div>Laufzeit (gleicher Zins)<b>" + (w.volltilgung ? zahl(w.laufzeitJahre, 1) + " Jahre" : "keine Volltilgung") + "</b></div></div>" + '<p class="klein zweit" style="margin:.5rem 0 0">Cashflow = Kaltmiete − nicht umlagefähiges Hausgeld − Mietausfall − Kreditrate, vor Steuern.</p></div>';
   }
 
   /* Rechenweg als Tabelle: Zeilen [Zeichen, Text, Betrag, fett?] – Beträge rechtsbündig, auch auf dem Handy lesbar */
@@ -483,7 +484,7 @@
       ["", "Restschuld", euro(w.RS_ZB, 0)], ["", "Anschlusszins" + ' <span class="badge annahme">Stresstest +' + zahl(a.ZUSCHLAG_ANSCHLUSS * 100, 1) + " %</span>", proz(w.i_neu, 2)],
       ["=", "Neue Rate (gleiche Tilgung)", euro(w.R_neu), true]], "Anschlussfinanzierung") +
       '<p class="klein zweit">Banken fragen oft, ob du auch einen höheren Zins nach der Zinsbindung tragen kannst. Den Aufschlag stellst du unter Bank-Annahmen ein.</p>' : "";
-    var form = '<div class="karte"><h3>Deine Finanzierung</h3><div class="raster-2">' +
+    var form = '<div class="karte"><h3>Deine Finanzierung</h3><p class="klein zweit" style="margin-top:0">Vorgefüllte Werte sind nur Startwerte zum Ausprobieren – trag deine eigenen ein. Alles rechnet sofort neu.</p><div class="raster-2">' +
       eingabeFeld("EK", "Eigenkapital", fin.EK, "€", ekHilfe, p.EK) +
       eingabeFeld("i", "Sollzins pro Jahr", fin.i, "%", "Aktuellen Zins bei deiner Bank oder einem Vergleichsportal erfragen.", p.i) +
       '<div class="feld" style="grid-column:1/-1"><span id="tm-label" class="feld-label">Was gibst du vor?</span><div class="tm-wahl" role="radiogroup" aria-labelledby="tm-label">' +
@@ -629,13 +630,19 @@
     var w = erg.werte, ex = IFP.eingaben().e, hb = [], sw = IFP.schwellen();
     var auf = function (v, d) { var f = Math.pow(10, d); return Math.ceil(v * f - 1e-9) / f; }; // „mindestens“ → aufrunden
     if (IFP.istZahl(w.CF) && w.CF < 0) {
-      if (IFP.istZahl(w.H_KM_CF0)) hb.push(["Kaltmiete für Cashflow 0 €", euro(auf(w.H_KM_CF0, 2)) + " statt " + euro(ex.KM)]);
-      if (IFP.istZahl(w.H_EK_CF0)) hb.push(["oder mehr Eigenkapital für Cashflow 0 €", "+ " + euro(auf(w.H_EK_CF0, 0), 0)]);
+      if (IFP.istZahl(w.H_KM_CF0)) hb.push(["Kaltmiete für Cashflow 0 €", euro(auf(w.H_KM_CF0, 2)) + " statt " + euro(ex.KM), "Cashflow 0 €: Die Miete deckt Rate und laufende Kosten, du legst nichts mehr drauf."]);
+      if (IFP.istZahl(w.H_EK_CF0)) hb.push(["oder mehr Eigenkapital für Cashflow 0 €", "+ " + euro(auf(w.H_EK_CF0, 0), 0), "Cashflow 0 €: Die Miete deckt Rate und laufende Kosten, du legst nichts mehr drauf."]);
     }
-    if (IFP.istZahl(w.DSCR) && w.DSCR < sw.DSCR.gruen && IFP.istZahl(w.H_KM_DSCR)) hb.push(["Kaltmiete für DSCR " + zahl(sw.DSCR.gruen), euro(auf(w.H_KM_DSCR, 2))]);
-    if (IFP.istZahl(w.H_EK_LTV) && w.H_EK_LTV > 0) hb.push(["Mehr Eigenkapital für Beleihungsauslauf ≤ " + proz(sw.LTV_BANK.gelb, 0), "+ " + euro(auf(w.H_EK_LTV, 0), 0)]);
-    if (IFP.istZahl(w.KP_max) && IFP.istZahl(ex.KP) && w.KP_max < ex.KP) hb.push(["Kaufpreis für " + proz(IFP.annahmenFlach(Z.einstellungen.annahmen).ZR, 0) + " Zielrendite (Verhandlungsziel)", euro(w.KP_max, 0)]);
+    if (IFP.istZahl(w.DSCR) && w.DSCR < sw.DSCR.gruen && IFP.istZahl(w.H_KM_DSCR)) hb.push(["Kaltmiete für DSCR " + zahl(sw.DSCR.gruen), euro(auf(w.H_KM_DSCR, 2)), "DSCR " + zahl(sw.DSCR.gruen) + ": Die Nettomiete deckt die Kreditrate mit Puffer – ab diesem Wert zeigt die Bank-Ampel Grün (übliche Bankschwelle, unter Bank-Annahmen einstellbar)."]);
+    if (IFP.istZahl(w.H_EK_LTV) && w.H_EK_LTV > 0) hb.push(["Mehr Eigenkapital für Beleihungsauslauf ≤ " + proz(sw.LTV_BANK.gelb, 0), "+ " + euro(auf(w.H_EK_LTV, 0), 0), "Beleihungsauslauf: Darlehen im Verhältnis zum Beleihungswert. Über " + proz(sw.LTV_BANK.gelb, 0) + " zeigt die Bank-Ampel Rot."]);
+    if (IFP.istZahl(w.KP_max) && IFP.istZahl(ex.KP) && w.KP_max < ex.KP) hb.push(["Kaufpreis für " + proz(IFP.annahmenFlach(Z.einstellungen.annahmen).ZR, 0) + " Zielrendite (Verhandlungsziel)", euro(w.KP_max, 0), "Zielrendite " + proz(IFP.annahmenFlach(Z.einstellungen.annahmen).ZR, 0) + ": deine eigene Vorgabe unter Bank-Annahmen. Zu diesem Preis brächte die heutige Miete diese Bruttomietrendite."]);
     return hb;
+  }
+
+  /* Nutzertest A2 (N03): Herkunft der Zielwerte erklären, je Erklärung nur einmal */
+  function hebelErklaerung(hb) {
+    var e = []; hb.forEach(function (h) { if (h[2] && e.indexOf(h[2]) < 0) e.push(h[2]); });
+    return e.length ? '<ul class="klein zweit hebel-erkl">' + e.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><p class="klein" style="margin:0 0 .5rem"><a href="#einstellungen">Zielwerte unter Bank-Annahmen ändern</a></p>' : "";
   }
 
   V.auswertung = function () {
@@ -650,7 +657,7 @@
       '<h3 class="gruppen-titel">Zusätzlich für dich <span class="klein zweit">(Marktvergleich, freiwillige Angaben)</span></h3><div class="kacheln">' + ks.filter(function (k) { return !istPflicht(k); }).map(kachel).join("") + "</div>";
     var hb = stellschrauben(erg);
     var hebel = hb.length ? '<div class="karte hebel-karte"><h3>Was müsste sich ändern?</h3><p class="klein zweit">Jede Zeile für sich gerechnet, die anderen Werte bleiben gleich. Hilft beim Verhandeln und im Bankgespräch.</p>' +
-      rechenTabelle(hb.map(function (h) { return ["", esc(h[0]), h[1]]; }), "Stellschrauben") +
+      rechenTabelle(hb.map(function (h) { return ["", esc(h[0]), h[1]]; }), "Stellschrauben") + hebelErklaerung(hb) +
       (Z.objekt.felder.HG_nu && Z.objekt.felder.HG_nu.zustand === "annahme" ? '<p class="klein"><span class="badge annahme">Annahme</span> Gerechnet mit dem geschätzten nicht umlagefähigen Hausgeld.</p>' : "") + "</div>" : "";
     var kopf = '<div class="objekt-zeile"><h2 style="flex:1;margin:0">Auswertung</h2><span class="klein zweit">Stand ' + new Date().toLocaleDateString("de-DE") + "</span></div>" +
       '<div class="karte flach gesamt-box"><div class="objekt-zeile"><b>Gesamt:</b> <span class="ampel-gross">' + ampel(g.status, g.vorbehalt ? "– unter Vorbehalt" : null) + "</span></div>" +
@@ -664,7 +671,7 @@
       (g.vorbehalt ? '<div class="hinweis warnung klein" style="margin-top:.5rem"><b>Unter Vorbehalt:</b> Gerechnet mit ' + (g.annahmen.length === 1 ? "einer Annahme" : g.annahmen.length + " Annahmen") + ": " + esc(annahmeNamen(g.annahmen)) + ". Betroffen: " + esc(g.offen.join(", ")) + ". Belege den Wert, dann entfällt der Vorbehalt. " +
         g.annahmen.map(function (f) { return '<button class="btn link" data-aktion="feld-oeffnen" data-feld="' + f + '">Wert nachreichen</button>'; }).join(" ") + "</div>" : "") +
       "</div>";
-    return nichtBestaetigt() + eigeneHinweis() + '<div class="mit-panel drei"><section>' + kopf + heroHTML(erg) + kacheln + hebel +
+    return nichtBestaetigt() + eigeneHinweis() + '<div class="mit-panel drei"><section>' + kopf + hebel + heroHTML(erg) + kacheln +
       kiEinordnungBox() + '</section><aside class="panel immer" id="detail">' + kennzahlPanel(aktiv) + '</aside><div class="aktionen"><div class="btn-reihe"><a class="btn link" href="#bank">Alle Formeln: So rechnen Banken</a><a class="btn link" href="#entwicklung">10-Jahres-Entwicklung</a><a class="btn link" href="#markt">Marktvergleich</a></div>' +
       '<div class="btn-reihe"><button class="btn" data-aktion="objekt-speichern">Objekt speichern</button><button class="btn primaer" data-aktion="gehe" data-ziel="praesentation">Präsentation für die Bank</button></div></div></div>';
   };

@@ -241,6 +241,7 @@ dialog .d-fuss { padding: 0 1.25rem 1.25rem; display: flex; flex-wrap: wrap; gap
 .tm-wahl { display: flex; flex-wrap: wrap; gap: .5rem; }
 .tm-wahl .option { display: flex; font-weight: 400; margin-bottom: 0; flex: 1 1 12rem; }
 .hebel-karte td:last-child { font-weight: 700; }
+.hebel-erkl { margin: .5rem 0 .25rem; padding-left: 1.1rem; } /* 0.9.12 Nutzertest N03 */
 .objekt-zeile { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 
 /* Tablet */

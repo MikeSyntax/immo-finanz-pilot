@@ -282,6 +282,8 @@
         S.h2("Was müsste sich ändern?");
         S.absatz("Jede Zeile für sich gerechnet, alle anderen Werte bleiben gleich (Formeln 36a–d).", { gr: 9, farbe: FARBE.grau });
         S.tabelle([{ b: S.innen - 60 }, { b: 60, rechts: true }], hb.map(function (h) { return [h[0], h[1]]; }));
+        var hbErk = []; hb.forEach(function (h) { if (h[2] && hbErk.indexOf(h[2]) < 0) hbErk.push(h[2]); }); // Nutzertest A2 (N03)
+        if (hbErk.length) S.absatz(hbErk.join(" "), { gr: 8.5, farbe: FARBE.grau });
         if (hgA) S.absatz("Gerechnet mit dem geschätzten nicht umlagefähigen Hausgeld (Annahme).", { gr: 8.5, farbe: FARBE.grau });
       }
 
