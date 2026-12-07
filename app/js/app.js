@@ -394,7 +394,7 @@
   var VORHANDEN = { enthalten: 1, liegtvor: 1 };
   function unterlagenListe(mitStatus) {
     var s = Z.objekt.unterlagen, fs = Z.objekt.fundstellenUnterlagen || {};
-    var txt = { enthalten: "im Exposé gefunden – bitte prüfen", erwaehnt: "erwähnt, nicht beigefügt", fehlt: "fehlt", liegtvor: "liegt vor (von dir bestätigt)" };
+    var txt = { enthalten: "im Exposé gefunden – bitte prüfen", erwaehnt: "im Exposé erwähnt – Dokument selbst fehlt", fehlt: "fehlt", liegtvor: "liegt vor (von dir bestätigt)" };
     return IFP.UNTERLAGEN.map(function (g, gi) {
       var nG = g.posten.filter(function (p) { return !p.optional; }).length, dG = g.posten.filter(function (p) { return !p.optional && VORHANDEN[s[p.id]]; }).length;
       return '<details class="gruppe"' + (gi < 2 || !mitStatus ? " open" : "") + "><summary>" + g.gruppe + " · " + esc(g.titel) + ' <span class="klein zweit">(' + dG + "/" + nG + " liegen vor)</span>" + (g.ki ? "" : ' <span class="badge korrigiert">geht nicht an die KI</span>') + '</summary><div class="posten">' + (g.hinweis ? '<p class="hinweis klein" style="margin-top:0">' + esc(g.hinweis) + "</p>" : "") +

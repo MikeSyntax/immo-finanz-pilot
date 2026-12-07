@@ -9,14 +9,14 @@
     { gruppe: "A", titel: "Objekt", ki: true, posten: [
       { id: "A1", name: "Exposé", wofuer: "Grunddaten des Objekts", wer: "Makler" },
       { id: "A2", name: "Grundriss", wofuer: "Raumaufteilung, Plausibilität der Fläche", wer: "Makler / Verwaltung" },
-      { id: "A3", name: "Wohnflächenberechnung", wofuer: "Die Bank rechnet mit der Wohnfläche, nicht mit der Nutzfläche", wer: "Makler / Verkäufer" },
-      { id: "A4", name: "Energieausweis", wofuer: "Energiezustand, gesetzlich vorgeschrieben", wer: "Makler / Verkäufer" },
+      { id: "A3", name: "Wohnflächenberechnung", wofuer: "Die Bank rechnet mit der Wohnfläche, nicht mit der Nutzfläche", wer: "Makler / Verkäufer", konkret: "Liste der Fläche je Raum – nicht dasselbe wie der Grundriss. Steht im Exposé nur „laut Wohnflächenberechnung“, liegt sie nicht bei." },
+      { id: "A4", name: "Energieausweis", wofuer: "Energiezustand, gesetzlich vorgeschrieben", wer: "Makler / Verkäufer", konkret: "Exposés nennen oft nur Werte daraus (Klasse, Verbrauch) – die Bank will den Ausweis selbst." },
       { id: "A5", frage: "Welche Modernisierungen gab es wann (Heizung, Fenster, Dach, Fassade)?", name: "Baujahr und Modernisierungen (Heizung, Fenster, Dach, Fassade)", wofuer: "Restnutzungsdauer und Risiko anstehender Kosten", wer: "Makler / Verwaltung" },
       { id: "A6", frage: "Haben Sie aktuelle Fotos der Wohnung (innen und außen)?", name: "Fotos", wofuer: "Zustand für die Bank sichtbar machen", wer: "Makler / ich selbst" } ] },
     { gruppe: "B", titel: "Rechtliches", ki: true, posten: [
       { id: "B1", name: "Aktueller Grundbuchauszug (max. 3 Monate alt)", wofuer: "Eigentum, Lasten, Rechte Dritter", wer: "Grundbuchamt / Notar" },
-      { id: "B2", name: "Teilungserklärung mit Aufteilungsplan und Gemeinschaftsordnung", wofuer: "Was genau gekauft wird, Sondernutzungsrechte", wer: "Verwaltung / Grundbuchamt" },
-      { id: "B3", name: "Flurkarte / Lageplan", wofuer: "Lage des Grundstücks", wer: "Vermessungsamt / Makler" },
+      { id: "B2", name: "Teilungserklärung mit Aufteilungsplan und Gemeinschaftsordnung", wofuer: "Was genau gekauft wird, Sondernutzungsrechte", wer: "Verwaltung / Grundbuchamt", konkret: "Der Aufteilungsplan zeigt das ganze Haus – nicht der Wohnungsgrundriss aus dem Exposé." },
+      { id: "B3", name: "Flurkarte / Lageplan", wofuer: "Lage des Grundstücks", wer: "Vermessungsamt / Makler", konkret: "Plan des Grundstücks vom Vermessungsamt – nicht der Wohnungsgrundriss." },
       { id: "B4", optional: true, frage: "Gibt es Eintragungen im Baulastenverzeichnis?", name: "Auskunft Baulastenverzeichnis (falls nötig)", wofuer: "Öffentlich-rechtliche Lasten", wer: "Bauamt" },
       { id: "B5", optional: true, frage: "Besteht ein Erbbaurecht? Wenn ja: Bitte den Erbbaurechtsvertrag zusenden.", name: "Erbbaurechtsvertrag (falls Erbbaurecht)", wofuer: "Laufzeit und Erbbauzins beeinflussen den Wert", wer: "Verkäufer / Notar" } ] },
     { gruppe: "C", titel: "WEG & Verwaltung", ki: true, posten: [

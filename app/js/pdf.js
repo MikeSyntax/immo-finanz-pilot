@@ -140,6 +140,7 @@
       doc.splitTextToSize(t(titel), S.innen).forEach(function (z) { doc.text(z, R, S.y); S.y += 8; });
       var eck = [IFP.istZahl(x.WFL) ? U.flaeche(x.WFL) + " m² Wohnfläche" : "", o.felder.BJ && o.felder.BJ.wert ? "Baujahr " + o.felder.BJ.wert : "", o.bundesland || "", o.felder.VERMIETET && o.felder.VERMIETET.wert ? o.felder.VERMIETET.wert : ""].filter(Boolean).join(" · ");
       S.absatz(eck, { farbe: FARBE.grau, abstand: 4 });
+      S.h2("Auf einen Blick"); // Nutzertest N25
       var boxen = [["Kaufpreis", euro(x.KP, 0)], ["Darlehen", euro(w.D, 0)], ["Rate pro Monat", euro(w.R)], ["Cashflow pro Monat", euro(w.CF)]], bb = (S.innen - 9) / 4;
       boxen.forEach(function (b, i) {
         var bx = R + i * (bb + 3); doc.setFillColor.apply(doc, FARBE.flaeche); doc.roundedRect(bx, S.y, bb, 17, 2, 2, "F");
@@ -216,7 +217,7 @@
         S.y += 2;
       }
       if (warn.length) {
-        S.h2("Hinweise, die die Bank anders bewerten könnte", 40);
+        S.h2("Vor dem Bankgespräch klären", 40); // Nutzertest N24
         S.absatz(o.quelle === "ki" ? "KI-Hinweise: von der KI (Google Gemini) im Exposé gefunden. Das Zitat steht wörtlich im Exposé; die Erklärung danach ist ein KI-Textvorschlag und keine Prüfung durch einen Sachverständigen." : o.quelle === "demo" ? "Demo-Hinweise aus dem fiktiven Beispiel-Exposé (keine echte KI)." : "Hinweise aus dem Exposé.", { gr: 8.5, farbe: FARBE.grau, abstand: 3 });
         warn.forEach(function (wa) { S.kasten((o.quelle === "ki" ? "KI-Hinweis: " : "") + wa.titel, "Exposé: „" + wa.zitat + "“ – " + (o.quelle === "ki" ? "KI-Erklärung: " : "") + wa.erklaerung, "warnung"); });
       }
@@ -317,7 +318,7 @@
       /* ----- Kapitel 7 Unterlagen ----- */
       S.kapitel(++nr, "Unterlagen und offene Punkte");
       if (op.length) { S.h2("Offene Punkte"); S.liste(op.map(function (p) { return p.text; })); }
-      var stTxt = { enthalten: "im Exposé enthalten", erwaehnt: "erwähnt, nicht beigefügt", fehlt: "fehlt", liegtvor: "liegt vor" };
+      var stTxt = { enthalten: "im Exposé enthalten", erwaehnt: "im Exposé erwähnt – Dokument fehlt", fehlt: "fehlt", liegtvor: "liegt vor" };
       IFP.UNTERLAGEN.forEach(function (g) {
         S.h2(g.gruppe + " · " + g.titel);
         S.tabelle([{ b: S.innen - 88 }, { b: 48 }, { b: 40 }], g.posten.map(function (p) {
